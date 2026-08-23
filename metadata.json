@@ -1,0 +1,6 @@
+{
+  "name": "Zenith Tracker",
+  "description": "Ultimate discipline & productivity dashboard featuring real-time auto-scheduling time blocks, Pomodoro focus engine with Picture-in-Picture & multi-track ambient audio, 31-day habit matrix, embeddable GitHub SVG badges, public vanity accountability profiles, Web Push notifications, Notion/PDF weekly exports, and multi-tier Gemini AI coaching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

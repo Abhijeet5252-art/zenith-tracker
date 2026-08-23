@@ -1,0 +1,25 @@
+{
+  "short_name": "Zenith",
+  "name": "Zenith Tracker — Ultimate Discipline & Productivity OS",
+  "description": "High-discipline time-blocking routine, 31-day habit matrix, 365-day consistency heatmap, and gamification XP engine.",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512 any",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512 any",
+      "purpose": "maskable"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "scope": "/"
+}

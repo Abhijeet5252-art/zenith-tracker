@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "UserProfile": {
+      "collection": "users",
+      "fields": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "avatar": { "type": "string" },
+        "role": { "type": "string" },
+        "tier": { "type": "string" },
+        "accountType": { "type": "string" },
+        "currentStreak": { "type": "number" },
+        "longestStreak": { "type": "number" },
+        "totalFocusMinutes": { "type": "number" },
+        "xp": { "type": "number" },
+        "level": { "type": "number" },
+        "rank": { "type": "string" },
+        "streakFreezes": { "type": "number" },
+        "streakFreezesUsed": { "type": "number" },
+        "updatedAt": { "type": "string" },
+        "createdAt": { "type": "string" }
+      }
+    },
+    "UserWorkspace": {
+      "collection": "workspaces",
+      "fields": {
+        "userId": { "type": "string" },
+        "tasks": { "type": "object" },
+        "habits": { "type": "array" },
+        "habitRecords": { "type": "object" },
+        "dailyRatings": { "type": "object" },
+        "theme": { "type": "string" },
+        "highContrast": { "type": "boolean" },
+        "autoScheduleEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string" }
+      }
+    }
+  }
+}
