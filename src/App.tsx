@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AppState, ActiveTab, RoutineTask, HabitItem, UserProfile, TaskStatus, CategoryDefinition, FocusSessionLog } from './types';
-import { DEFAULT_HABITS, INITIAL_TODAY_TASKS } from './data';
+import { AppState, ActiveTab, RoutineTask, HabitItem, UserProfile, TaskStatus, CategoryDefinition, FocusSessionLog, HabitCompletionState, DayHabitState, NightlyRetrospective, DeskpadTask } from './types';
+import { DEFAULT_HABITS } from './data';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
@@ -14,13 +14,13 @@ import { AdminPortalView } from './components/AdminPortalView';
 import { AIChatbotView } from './components/AIChatbotView';
 import { AuthModal } from './components/AuthModal';
 import { SocialShareModal } from './components/SocialShareModal';
-import { EmbedBadgeModal } from './components/EmbedBadgeModal';
 import { WeeklyReportModal } from './components/WeeklyReportModal';
 import { PublicProfileView } from './components/PublicProfileView';
+import { AndroidInstallModal } from './components/AndroidInstallModal';
+import { BottomNav } from './components/BottomNav';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuroraBackground } from './components/motion/AuroraBackground';
 import { CommandMenu } from './components/CommandMenu';
-import { XpToast, XpNotification } from './components/motion/XpToast';
 import { LoginPage } from './components/LoginPage';
 import { fetchGoogleUserProfile } from './services/calendarService';
 import { 
@@ -31,10 +31,10 @@ import {
   saveUserWorkspaceData, 
   createFreshWorkspaceState,
   isAdminUser,
-  deleteAccount
+  deleteAccount,
+  sanitizeUserProfile
 } from './services/authService';
 import { saveWorkspaceToFirestore, fetchWorkspaceFromFirestore, syncUserProfileToFirestore } from './firebase/firestore';
-import { addXpToUser, sanitizeUserProfile } from './lib/gamification';
 import { isTimeInBlock } from './lib/utils';
 import { playHapticClick } from './services/soundService';
 import { checkAndTriggerPreBlockReminders, checkAndTriggerEveningHabitReminder } from './services/notificationService';
@@ -54,13 +54,14 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-  const [isEmbedBadgeModalOpen, setIsEmbedBadgeModalOpen] = useState(false);
   const [isWeeklyReportModalOpen, setIsWeeklyReportModalOpen] = useState(false);
+  const [isAndroidInstallModalOpen, setIsAndroidInstallModalOpen] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<any | null>(null);
+  const [isStandalone, setIsStandalone] = useState(false);
   const [viewingPublicUserId, setViewingPublicUserId] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => getStoredUser());
   const [focusSelectedTaskId, setFocusSelectedTaskId] = useState<string | null>(null);
   const [autoScheduleEnabled, setAutoScheduleEnabled] = useState(true);
-  const [xpToasts, setXpToasts] = useState<XpNotification[]>([]);
 
   const [state, setState] = useState<AppState>(() => {
     const initialUser = getStoredUser();
@@ -70,20 +71,51 @@ export default function App() {
     return createFreshWorkspaceState('guest', 'general', 'Guest');
   });
 
-  // Helper to trigger XP reward notification & update user state
-  const awardXp = (amount: number, reason: string) => {
-    if (currentUser) {
-      const updatedUser = addXpToUser(currentUser, amount);
-      saveStoredUser(updatedUser);
-      setCurrentUser(updatedUser);
+  // Check standalone display mode and register PWA install prompt for Android
+  useEffect(() => {
+    const checkStandalone = () => {
+      const isStandaloneMode = 
+        window.matchMedia('(display-mode: standalone)').matches || 
+        (window.navigator as any).standalone === true;
+      setIsStandalone(Boolean(isStandaloneMode));
+    };
+
+    checkStandalone();
+
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setIsStandalone(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleTriggerInstall = async () => {
+    if (deferredPrompt) {
+      try {
+        deferredPrompt.prompt();
+        const choiceResult = await deferredPrompt.userChoice;
+        if (choiceResult && choiceResult.outcome === 'accepted') {
+          setIsAndroidInstallModalOpen(false);
+        }
+        setDeferredPrompt(null);
+      } catch (err) {
+        console.warn('Install prompt note:', err);
+      }
+    } else {
+      setIsAndroidInstallModalOpen(true);
     }
-
-    const notifId = Math.random().toString(36).slice(2, 9);
-    setXpToasts((prev) => [...prev, { id: notifId, amount, reason }]);
-
-    setTimeout(() => {
-      setXpToasts((prev) => prev.filter((t) => t.id !== notifId));
-    }, 3500);
   };
 
   // Keep autoScheduleEnabled in sync
@@ -234,7 +266,6 @@ export default function App() {
               gcalToken: response.access_token || null,
               gcalEmail: profile.email || 'connected_user@gmail.com',
             }));
-            awardXp(100, 'Connected Google Calendar Sync');
           }
         },
         error_callback: () => {
@@ -244,7 +275,6 @@ export default function App() {
             gcalToken: 'simulated_gcal_token_preview',
             gcalEmail: 'disciplined_user@gmail.com',
           }));
-          awardXp(100, 'Connected Google Calendar Sync');
         },
       });
 
@@ -265,7 +295,6 @@ export default function App() {
         gcalToken: 'simulated_gcal_token_preview',
         gcalEmail: 'disciplined_user@gmail.com',
       }));
-      awardXp(100, 'Connected Google Calendar Sync');
     }
   };
 
@@ -349,7 +378,6 @@ export default function App() {
           : { ...existingTasks, [newDateStr]: [] }, // 0 plans by default
       };
     });
-    awardXp(50, `Midnight 00:00 Rollover: Welcome to ${newDateStr}`);
   };
 
   const handleUpdateTasks = (newTasks: RoutineTask[]) => {
@@ -391,7 +419,6 @@ export default function App() {
         },
       };
     });
-    awardXp(25, `Copied Schedule to ${targetDate}`);
   };
 
   const handleUpdateRating = (rating: number) => {
@@ -413,11 +440,19 @@ export default function App() {
       const currentRecords = prev.habitRecords || {};
       const monthData = currentRecords[prev.selectedMonth] || {};
       const habitDays = monthData[habitId] || {};
-      const willBeChecked = !habitDays[day];
+      const currentVal = habitDays[day];
 
-      if (willBeChecked) {
-        const habitObj = prev.habits.find((h) => h.id === habitId);
-        awardXp(15, `Completed Habit: ${habitObj?.name || 'Daily Routine'}`);
+      let nextVal: HabitCompletionState;
+
+      if (!currentVal) {
+        // Step 1: Full Completion
+        nextVal = 'full';
+      } else if (currentVal === true || currentVal === 'full') {
+        // Step 2: "No-Zero" Micro-Action (Streak protected)
+        nextVal = 'no_zero';
+      } else {
+        // Step 3: Unchecked
+        nextVal = false;
       }
 
       return {
@@ -428,7 +463,7 @@ export default function App() {
             ...monthData,
             [habitId]: {
               ...habitDays,
-              [day]: willBeChecked,
+              [day]: nextVal,
             },
           },
         },
@@ -441,7 +476,6 @@ export default function App() {
       ...prev,
       habits: [...(prev.habits || []), newHabit],
     }));
-    awardXp(25, `Created new habit: ${newHabit.name}`);
   };
 
   const handleDeleteHabit = (habitId: string) => {
@@ -484,7 +518,27 @@ export default function App() {
     }));
   };
 
-  const handleResetToBlank = (resetProfileToLevel1: boolean = false) => {
+  const handleSaveRetrospective = (retro: NightlyRetrospective) => {
+    setState((prev) => ({
+      ...prev,
+      retrospectives: {
+        ...(prev.retrospectives || {}),
+        [retro.date]: retro,
+      },
+    }));
+  };
+
+  const handleSaveDeskpadTasks = (tasksList: DeskpadTask[]) => {
+    setState((prev) => ({
+      ...prev,
+      deskpadTasks: {
+        ...(prev.deskpadTasks || {}),
+        [prev.currentDate]: tasksList,
+      },
+    }));
+  };
+
+  const handleResetToBlank = () => {
     playHapticClick('thock');
     setState({
       currentDate: getInitialDate(),
@@ -500,18 +554,6 @@ export default function App() {
       gcalEmail: state.gcalEmail,
       autoScheduleEnabled: true,
     });
-
-    if (currentUser) {
-      const updatedUser = sanitizeUserProfile({
-        ...currentUser,
-        xp: resetProfileToLevel1 ? 0 : (currentUser.xp ?? 0),
-        currentStreak: resetProfileToLevel1 ? 0 : currentUser.currentStreak,
-        longestStreak: resetProfileToLevel1 ? 0 : currentUser.longestStreak,
-        totalFocusMinutes: resetProfileToLevel1 ? 0 : currentUser.totalFocusMinutes,
-      });
-      saveStoredUser(updatedUser);
-      setCurrentUser(updatedUser);
-    }
   };
 
   const handleClearHeatmapHistory = () => {
@@ -522,41 +564,6 @@ export default function App() {
       tasks: { [prev.currentDate]: [] },
       dailyRatings: {},
     }));
-  };
-
-  const handleResetProfileToLevel1 = () => {
-    playHapticClick('thock');
-    if (currentUser) {
-      const resetUser = sanitizeUserProfile({
-        ...currentUser,
-        xp: 0,
-        currentStreak: 0,
-        longestStreak: 0,
-        totalFocusMinutes: 0,
-      });
-      saveStoredUser(resetUser);
-      setCurrentUser(resetUser);
-    }
-  };
-
-  const handleResetToDefaults = () => {
-    playHapticClick('thock');
-    const todayDate = getInitialDate();
-    const todayMonth = getInitialMonth();
-    setState({
-      currentDate: todayDate,
-      selectedMonth: todayMonth,
-      theme: state.theme,
-      highContrast: state.highContrast,
-      tasks: { [todayDate]: INITIAL_TODAY_TASKS },
-      habits: DEFAULT_HABITS,
-      habitRecords: {},
-      dailyRatings: { [todayDate]: { date: todayDate, rating: 5 } },
-      gcalConnected: state.gcalConnected,
-      gcalToken: state.gcalToken,
-      gcalEmail: state.gcalEmail,
-      autoScheduleEnabled: true,
-    });
   };
 
   // Focus Timer trigger
@@ -661,7 +668,6 @@ export default function App() {
     const localState = loadUserWorkspaceData(user);
     setState(localState);
     setIsAuthModalOpen(false);
-    awardXp(50, `Signed in as ${user.name}`);
 
     // Asynchronously check and merge Firestore workspace if available
     try {
@@ -715,9 +721,6 @@ export default function App() {
 
   // Complete a focus session and credit it to routine tasks or user minutes
   const handleCompleteFocusSession = (minutes: number, taskId?: string) => {
-    const xpGained = minutes * 4;
-    awardXp(xpGained, `Completed ${minutes}m deep focus sprint`);
-
     if (currentUser) {
       const updatedUser = {
         ...currentUser,
@@ -739,16 +742,10 @@ export default function App() {
   // Quick toggle task from dashboard view or routine view
   const handleToggleTaskStatusFromDashboard = (taskId: string) => {
     const todayTasks = state.tasks?.[state.currentDate] || [];
-    let completedNow = false;
-    let taskName = '';
 
     const updated = todayTasks.map((t) => {
       if (t.id === taskId) {
         const nextStatus = t.status === 'completed' ? ('planned' as const) : ('completed' as const);
-        if (nextStatus === 'completed') {
-          completedNow = true;
-          taskName = t.title;
-        }
         return {
           ...t,
           status: nextStatus,
@@ -758,10 +755,6 @@ export default function App() {
     });
 
     handleUpdateTasks(updated);
-
-    if (completedNow) {
-      awardXp(50, `Completed Block: ${taskName}`);
-    }
   };
 
   const handleTabChange = (tab: ActiveTab) => {
@@ -784,12 +777,9 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-slate-50 dark:bg-[#020617] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300 relative selection:bg-cyan-500/20 selection:text-cyan-400">
-        {/* Dynamic Aurora Mesh Gradient & Floating Particles */}
+      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans transition-colors duration-200 relative">
+        {/* Subtle Editorial Atmospheric Warmth */}
         <AuroraBackground />
-
-        {/* Floating XP Gain Toasts */}
-        <XpToast notifications={xpToasts} />
 
         {/* Global Command Menu (Cmd + K) */}
         <CommandMenu
@@ -806,8 +796,8 @@ export default function App() {
           currentDay={currentDayNumber}
           onToggleHabitDay={handleToggleHabitDay}
           onOpenAuthModal={() => setIsAuthModalOpen(true)}
-          onOpenEmbedBadges={() => setIsEmbedBadgeModalOpen(true)}
           onOpenWeeklyReport={() => setIsWeeklyReportModalOpen(true)}
+          onOpenAndroidInstallModal={() => setIsAndroidInstallModalOpen(true)}
         />
 
         {/* Foreground Content Container */}
@@ -823,11 +813,12 @@ export default function App() {
             currentUser={currentUser}
             onOpenAuthModal={() => setIsAuthModalOpen(true)}
             onLogout={handleLogout}
+            onOpenAndroidInstallModal={() => setIsAndroidInstallModalOpen(true)}
           />
 
           {/* Main Content Area */}
-          <main className="flex-1 flex flex-col min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-            {/* Header with live month selector, gamification HUD & Cmd+K trigger */}
+          <main className="flex-1 flex flex-col min-w-0 px-6 py-7 sm:px-10 sm:py-10 lg:px-14 lg:py-12 pb-28 md:pb-12 space-y-10 max-w-7xl mx-auto w-full">
+            {/* Header with live month selector & Cmd+K trigger */}
             <Header
               currentDate={state.currentDate}
               selectedMonth={state.selectedMonth}
@@ -844,19 +835,21 @@ export default function App() {
               onOpenFocusTimer={() => handleOpenFocusTimer()}
               onOpenCommandMenu={() => setIsCommandMenuOpen(true)}
               onOpenWeeklyReport={() => setIsWeeklyReportModalOpen(true)}
-              onOpenEmbedBadges={() => setIsEmbedBadgeModalOpen(true)}
               onOpenPublicProfile={() => setActiveTab('public_profile')}
+              isPwaInstallable={Boolean(deferredPrompt)}
+              onInstallPwa={handleTriggerInstall}
+              onOpenAndroidInstallModal={() => setIsAndroidInstallModalOpen(true)}
             />
 
-            {/* Smooth Page Transitions with AnimatePresence */}
+            {/* Smooth 144Hz Page Transitions with AnimatePresence */}
             <div className="flex-1">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                   className="w-full h-full"
                 >
                   {activeTab === 'dashboard' && (
@@ -872,12 +865,18 @@ export default function App() {
                       onNavigateTab={handleTabChange}
                       onToggleHabitDay={handleToggleHabitDay}
                       onUpdateTaskStatus={handleToggleTaskStatusFromDashboard}
+                      onUpdateTasks={handleUpdateTasks}
+                      onUpdateTasksForDate={handleUpdateTasksForDate}
                       highContrast={state.highContrast}
                       currentUser={currentUser}
                       onOpenFocusTimer={handleOpenFocusTimer}
                       onOpenShareModal={() => setIsShareModalOpen(true)}
                       onClearHeatmap={handleClearHeatmapHistory}
                       appState={state}
+                      retrospectives={state.retrospectives || {}}
+                      onSaveRetrospective={handleSaveRetrospective}
+                      deskpadTasks={state.deskpadTasks || {}}
+                      onSaveDeskpadTasks={handleSaveDeskpadTasks}
                     />
                   )}
 
@@ -954,6 +953,7 @@ export default function App() {
                       dailyRatings={state.dailyRatings || {}}
                       highContrast={state.highContrast}
                       currentUser={currentUser}
+                      appState={state}
                       onNavigateTab={handleTabChange}
                       onSelectDate={handleDateChange}
                       onOpenShareModal={() => setIsShareModalOpen(true)}
@@ -975,12 +975,6 @@ export default function App() {
                       appState={state}
                       currentUser={currentUser}
                       onResetToBlank={handleResetToBlank}
-                      onResetToDefaults={handleResetToDefaults}
-                      onClearTodayTasks={() => handleClearTasksForDate(state.currentDate)}
-                      onClearAllRoutines={handleClearAllDayRoutines}
-                      onClearMonthHabits={handleClearMonthHabits}
-                      onClearHeatmap={handleClearHeatmapHistory}
-                      onResetProfileToLevel1={handleResetProfileToLevel1}
                       onToggleTheme={handleToggleTheme}
                       onToggleContrast={handleToggleContrast}
                       onTriggerGCalConnect={handleTriggerGCalConnect}
@@ -990,9 +984,9 @@ export default function App() {
                       onDeleteAccount={handleSelfAccountDeletion}
                       onUpdateCategories={handleUpdateCategories}
                       onUpdateRestDays={handleUpdateRestDays}
-                      onOpenEmbedBadgeModal={() => setIsEmbedBadgeModalOpen(true)}
                       onOpenWeeklyReportModal={() => setIsWeeklyReportModalOpen(true)}
                       onOpenPublicProfile={() => setActiveTab('public_profile')}
+                      onOpenAndroidInstallModal={() => setIsAndroidInstallModalOpen(true)}
                     />
                   )}
 
@@ -1008,6 +1002,22 @@ export default function App() {
           </main>
         </div>
 
+        {/* Mobile Dedicated Bottom Navigation Bar for 144Hz Touch Screens */}
+        <BottomNav
+          activeTab={activeTab}
+          onSelectTab={handleTabChange}
+          highContrast={state.highContrast}
+        />
+
+        {/* Android PWA / APK Download & Installation Modal */}
+        <AndroidInstallModal
+          isOpen={isAndroidInstallModalOpen}
+          onClose={() => setIsAndroidInstallModalOpen(false)}
+          deferredPrompt={deferredPrompt}
+          onTriggerInstall={handleTriggerInstall}
+          isStandalone={isStandalone}
+        />
+
         {/* Social Achievement Card Share Modal */}
         <SocialShareModal
           isOpen={isShareModalOpen}
@@ -1018,15 +1028,6 @@ export default function App() {
           habits={currentHabits}
           habitData={currentMonthHabitData}
           currentUser={currentUser}
-          totalFocusMinutes={currentUser?.totalFocusMinutes || 0}
-        />
-
-        {/* Dynamic Embeddable GitHub / Notion SVG Badges Modal */}
-        <EmbedBadgeModal
-          isOpen={isEmbedBadgeModalOpen}
-          onClose={() => setIsEmbedBadgeModalOpen(false)}
-          currentUser={currentUser}
-          monthlyConsistency={overallDisciplineScore}
           totalFocusMinutes={currentUser?.totalFocusMinutes || 0}
         />
 

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo } from 'react';
+import { motion } from 'motion/react';
 import { 
   X, 
   Trophy, 
@@ -121,23 +122,23 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
   // Grade Evaluation
   let grade = 'A+';
   let gradeLabel = 'Monk Mode Master';
-  let gradeColor = 'text-cyan-400 border-cyan-400/40 bg-cyan-500/10';
+  let gradeColor = 'text-[var(--accent-primary)] border-[var(--accent-primary)]/40 bg-[var(--accent-primary-soft)]';
   if (habitRate >= 92 && blockCompletionRate >= 85) {
     grade = 'A+';
     gradeLabel = 'Elite Zenith Sovereign';
-    gradeColor = 'text-cyan-400 border-cyan-400/40 bg-cyan-500/10';
+    gradeColor = 'text-[var(--accent-primary)] border-[var(--accent-primary)]/40 bg-[var(--accent-primary-soft)]';
   } else if (habitRate >= 80) {
     grade = 'A';
     gradeLabel = 'High Performer';
-    gradeColor = 'text-emerald-400 border-emerald-400/40 bg-emerald-500/10';
+    gradeColor = 'text-[var(--accent-primary)] border-[var(--accent-primary)]/40 bg-[var(--accent-primary-soft)]';
   } else if (habitRate >= 65) {
     grade = 'B+';
     gradeLabel = 'Consistent Operator';
-    gradeColor = 'text-amber-400 border-amber-400/40 bg-amber-500/10';
+    gradeColor = 'text-[var(--accent-amber)] border-[var(--accent-amber)]/40 bg-[var(--accent-amber-soft)]';
   } else {
     grade = 'B';
     gradeLabel = 'Foundational Cadence';
-    gradeColor = 'text-slate-300 border-slate-500/40 bg-slate-800/40';
+    gradeColor = 'text-[var(--text-secondary)] border-[var(--border-strong)] bg-[var(--bg-inset)]';
   }
 
   // Notion-ready Markdown snippet with Callouts & Tables
@@ -252,51 +253,55 @@ ${Object.entries(categoryMinutesMap).length > 0
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200 print:p-0 print:bg-white print:static">
-      <div
+    <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm print:p-0 print:bg-white print:static">
+      <motion.div
         id="weekly-report-modal"
-        className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92vh] print:max-h-none print:shadow-none print:border-none print:w-full print:rounded-none"
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 8 }}
+        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        className="modal-content relative w-full max-w-3xl bg-[var(--bg-surface)] rounded-2xl shadow-2xl border border-[var(--border-strong)] overflow-hidden flex flex-col max-h-[92vh] print:max-h-none print:shadow-none print:border-none print:w-full print:rounded-none"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/40 print:hidden">
+        <div className="flex items-center justify-between p-5 sm:p-6 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] print:hidden">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 to-indigo-600 text-white flex items-center justify-center shadow-md">
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/25 text-[var(--accent-primary)] flex items-center justify-center">
               <BarChart3 className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                <h2 className="text-lg font-display font-semibold text-[var(--text-primary)]">
                   Weekly Retrospective & Notion/PDF Exporter
                 </h2>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20 uppercase tracking-wider">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/25 uppercase tracking-wider">
                   Audit Grade {grade}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[var(--text-muted)]">
                 Audited telemetry of planned vs completed blocks, habit consistency, and deep work focus hours.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* View Switcher Tabs */}
-        <div className="flex items-center justify-between px-6 py-2.5 bg-slate-100/70 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-2.5 bg-[var(--bg-inset)] border-b border-[var(--border-hairline)] print:hidden">
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
                 playHapticClick('crisp');
                 setActiveTab('preview');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                 activeTab === 'preview'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               Visual Protocol Card
@@ -306,10 +311,10 @@ ${Object.entries(categoryMinutesMap).length > 0
                 playHapticClick('crisp');
                 setActiveTab('markdown');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                 activeTab === 'markdown'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               Notion & Markdown Exporter
@@ -319,17 +324,17 @@ ${Object.entries(categoryMinutesMap).length > 0
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrintPdf}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold transition-all shadow-sm"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]/40 text-xs font-bold transition-colors"
               title="Print or Save as PDF"
             >
-              <Printer className="w-3.5 h-3.5 text-cyan-500" />
+              <Printer className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
               Print / Save PDF
             </button>
             <button
               onClick={handleDownloadMarkdown}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold transition-all shadow-sm"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]/40 text-xs font-bold transition-colors"
             >
-              <Download className="w-3.5 h-3.5 text-indigo-500" />
+              <Download className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
               Download .MD
             </button>
           </div>
@@ -340,24 +345,24 @@ ${Object.entries(categoryMinutesMap).length > 0
           {activeTab === 'preview' ? (
             <>
               {/* Main Grade Hero Banner */}
-              <div className="flex flex-col sm:flex-row items-center justify-between p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 text-white border border-indigo-500/30 shadow-xl gap-6">
+              <div className="flex flex-col sm:flex-row items-center justify-between p-6 rounded-2xl bg-[var(--bg-inset)] text-[var(--text-primary)] border border-[var(--border-strong)] gap-6">
                 <div className="space-y-1.5 text-center sm:text-left">
-                  <span className="text-xs uppercase font-bold tracking-widest text-cyan-400 flex items-center justify-center sm:justify-start gap-1.5">
+                  <span className="text-xs uppercase font-bold tracking-widest text-[var(--accent-primary)] flex items-center justify-center sm:justify-start gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" />
                     Protocol Evaluation Rating
                   </span>
-                  <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                  <h3 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight text-[var(--text-primary)]">
                     {gradeLabel}
                   </h3>
-                  <p className="text-xs text-slate-300 max-w-md">
-                    Operating well above baseline discipline thresholds. Planned routine blocks, focus depth, and habit streaks demonstrate exceptional neuro-stamina.
+                  <p className="text-xs text-[var(--text-secondary)] max-w-md">
+                    Operating well above baseline discipline thresholds. Planned routine blocks, focus depth, and habit streaks demonstrate steady execution.
                   </p>
                 </div>
 
                 <div
-                  className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl flex flex-col items-center justify-center border-2 ${gradeColor} shadow-inner shrink-0`}
+                  className={`w-24 h-24 sm:w-28 sm:h-28 rounded-2xl flex flex-col items-center justify-center border-2 ${gradeColor} shrink-0`}
                 >
-                  <span className="text-3xl sm:text-4xl font-black tracking-tighter">{grade}</span>
+                  <span className="text-3xl sm:text-4xl font-display font-bold tracking-tight tabular-nums">{grade}</span>
                   <span className="text-[10px] font-bold uppercase tracking-wider opacity-80">Grade</span>
                 </div>
               </div>
@@ -365,69 +370,69 @@ ${Object.entries(categoryMinutesMap).length > 0
               {/* 4-Column Metric Tiles */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                 {/* Metric 1: Focus Hours */}
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-cyan-500" />
+                <div className="p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
+                  <span className="text-xs font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                     Deep Work
                   </span>
                   <div className="mt-2">
-                    <span className="text-2xl font-black text-slate-900 dark:text-white">{totalFocusHours}h</span>
-                    <span className="text-[11px] text-slate-400 block mt-0.5">{totalFocusMinutes} mins logged</span>
+                    <span className="text-2xl font-bold font-mono tabular-nums text-[var(--text-primary)]">{totalFocusHours}h</span>
+                    <span className="text-[11px] text-[var(--text-muted)] tabular-nums block mt-0.5">{totalFocusMinutes} mins logged</span>
                   </div>
                 </div>
 
                 {/* Metric 2: Habit Consistency */}
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                <div className="p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
+                  <span className="text-xs font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                     Habit Adherence
                   </span>
                   <div className="mt-2">
-                    <span className="text-2xl font-black text-slate-900 dark:text-white">{habitRate}%</span>
-                    <span className="text-[11px] text-slate-400 block mt-0.5">{totalHabitCompleted}/{totalHabitSlots || 28} check-offs</span>
+                    <span className="text-2xl font-bold font-mono tabular-nums text-[var(--text-primary)]">{habitRate}%</span>
+                    <span className="text-[11px] text-[var(--text-muted)] tabular-nums block mt-0.5">{totalHabitCompleted}/{totalHabitSlots || 28} check-offs</span>
                   </div>
                 </div>
 
                 {/* Metric 3: Planned vs Completed Blocks */}
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-indigo-500" />
+                <div className="p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
+                  <span className="text-xs font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                     Blocks Executed
                   </span>
                   <div className="mt-2">
-                    <span className="text-2xl font-black text-slate-900 dark:text-white">{blockCompletionRate}%</span>
-                    <span className="text-[11px] text-slate-400 block mt-0.5">{totalCompletedBlocks}/{totalPlannedBlocks} blocks</span>
+                    <span className="text-2xl font-bold font-mono tabular-nums text-[var(--text-primary)]">{blockCompletionRate}%</span>
+                    <span className="text-[11px] text-[var(--text-muted)] tabular-nums block mt-0.5">{totalCompletedBlocks}/{totalPlannedBlocks} blocks</span>
                   </div>
                 </div>
 
                 {/* Metric 4: Focus Star Average */}
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                    <Star className="w-3.5 h-3.5 text-amber-500" />
+                <div className="p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
+                  <span className="text-xs font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
+                    <Star className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
                     Focus Rating
                   </span>
                   <div className="mt-2">
-                    <span className="text-2xl font-black text-slate-900 dark:text-white">{averageFocusStar} <span className="text-xs text-slate-400">/ 5</span></span>
-                    <span className="text-[11px] text-slate-400 block mt-0.5">High immersion</span>
+                    <span className="text-2xl font-bold font-mono tabular-nums text-[var(--text-primary)]">{averageFocusStar} <span className="text-xs text-[var(--text-muted)]">/ 5</span></span>
+                    <span className="text-[11px] text-[var(--text-muted)] block mt-0.5">High immersion</span>
                   </div>
                 </div>
               </div>
 
               {/* Strategic Insights Card */}
-              <div className="p-5 rounded-2xl bg-cyan-50/60 dark:bg-cyan-950/20 border border-cyan-200/60 dark:border-cyan-800/40 space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-800 dark:text-cyan-300 flex items-center gap-1.5">
+              <div className="p-5 rounded-xl bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/25 space-y-2">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--accent-primary)] flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   Weekly Retrospective Observations
                 </h4>
-                <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 list-disc list-inside">
+                <ul className="text-xs text-[var(--text-secondary)] space-y-1.5 list-disc list-inside">
                   <li>
-                    <strong>Morning Momentum:</strong> Deep Work sessions logged before 11:00 AM maintained an average focus rating of {averageFocusStar} / 5.
+                    <strong className="text-[var(--text-primary)]">Morning Momentum:</strong> Deep Work sessions logged before 11:00 AM maintained an average focus rating of <span className="tabular-nums">{averageFocusStar} / 5</span>.
                   </li>
                   <li>
-                    <strong>Anchor Pillar:</strong> <strong>{topHabitName}</strong> achieved {topHabitScore}% execution consistency across the cycle.
+                    <strong className="text-[var(--text-primary)]">Anchor Pillar:</strong> <strong className="text-[var(--text-primary)]">{topHabitName}</strong> achieved <span className="tabular-nums">{topHabitScore}%</span> execution consistency across the cycle.
                   </li>
                   <li>
-                    <strong>Streak Safeguard:</strong> Active streak of {appState.currentUser?.currentStreak || 14} days preserved with 0 unhandled defaults.
+                    <strong className="text-[var(--text-primary)]">Streak Safeguard:</strong> Active streak of <span className="tabular-nums">{appState.currentUser?.currentStreak || 14}</span> days preserved with 0 unhandled defaults.
                   </li>
                 </ul>
               </div>
@@ -438,19 +443,19 @@ ${Object.entries(categoryMinutesMap).length > 0
               {/* Notion Snippet */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-cyan-500" />
+                  <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                    <FileText className="w-4 h-4 text-[var(--accent-primary)]" />
                     Notion / Bear Ready Markdown (Formatted Tables & Callouts)
                   </span>
                   <button
                     onClick={() => handleCopy(notionMarkdown, 'notion')}
-                    className="flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 transition-all"
+                    className="flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] hover:opacity-90 transition-opacity"
                   >
-                    {copiedFormat === 'notion' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedFormat === 'notion' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedFormat === 'notion' ? 'Copied for Notion!' : 'Copy Notion Markdown'}
                   </button>
                 </div>
-                <pre className="p-4 text-xs font-mono rounded-2xl bg-slate-950 text-slate-200 border border-slate-800 overflow-x-auto max-h-56 whitespace-pre-wrap">
+                <pre className="p-4 text-xs font-mono rounded-xl bg-[var(--bg-canvas)] text-[var(--text-secondary)] border border-[var(--border-hairline)] overflow-x-auto max-h-56 whitespace-pre-wrap">
                   {notionMarkdown}
                 </pre>
               </div>
@@ -458,19 +463,19 @@ ${Object.entries(categoryMinutesMap).length > 0
               {/* Obsidian Snippet */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-indigo-500" />
+                  <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                    <FileText className="w-4 h-4 text-[var(--accent-amber)]" />
                     Obsidian Callout Format
                   </span>
                   <button
                     onClick={() => handleCopy(obsidianMarkdown, 'obsidian')}
-                    className="flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 transition-all"
+                    className="flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] hover:opacity-90 transition-opacity"
                   >
-                    {copiedFormat === 'obsidian' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedFormat === 'obsidian' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedFormat === 'obsidian' ? 'Copied for Obsidian!' : 'Copy Obsidian Markdown'}
                   </button>
                 </div>
-                <pre className="p-4 text-xs font-mono rounded-2xl bg-slate-950 text-slate-200 border border-slate-800 overflow-x-auto max-h-48 whitespace-pre-wrap">
+                <pre className="p-4 text-xs font-mono rounded-xl bg-[var(--bg-canvas)] text-[var(--text-secondary)] border border-[var(--border-hairline)] overflow-x-auto max-h-48 whitespace-pre-wrap">
                   {obsidianMarkdown}
                 </pre>
               </div>
@@ -479,32 +484,32 @@ ${Object.entries(categoryMinutesMap).length > 0
         </div>
 
         {/* Modal Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/40 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] print:hidden">
           <div className="flex items-center gap-2">
             <button
               onClick={() => handleCopy(notionMarkdown, 'notion')}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 transition-all shadow-sm"
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--bg-inset)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]/40 transition-colors"
             >
-              {copiedFormat === 'notion' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+              {copiedFormat === 'notion' ? <Check className="w-4 h-4 text-[var(--accent-primary)]" /> : <Copy className="w-4 h-4" />}
               {copiedFormat === 'notion' ? 'Copied Notion Format!' : 'Copy Notion Markdown'}
             </button>
             <button
               onClick={handlePrintPdf}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 transition-all shadow-sm"
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--bg-inset)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]/40 transition-colors"
             >
-              <Printer className="w-4 h-4 text-cyan-500" />
+              <Printer className="w-4 h-4 text-[var(--accent-primary)]" />
               Print / Save PDF
             </button>
           </div>
 
           <button
             onClick={onClose}
-            className="px-6 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white hover:brightness-110 shadow-md transition-all"
+            className="px-6 py-2 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] transition-colors"
           >
             Done Reviewing
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

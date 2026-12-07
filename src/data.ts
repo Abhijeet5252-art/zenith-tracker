@@ -8,6 +8,8 @@ export const DEFAULT_HABITS: HabitItem[] = [
     targetDays: 25,
     color: '#6366f1', // Indigo
     description: 'Uninterrupted creative & architectural coding',
+    triggerAnchor: 'After morning coffee & schedule review',
+    noZeroBaseline: '25 min single Pomodoro',
   },
   {
     id: 'habit-2',
@@ -16,6 +18,8 @@ export const DEFAULT_HABITS: HabitItem[] = [
     targetDays: 22,
     color: '#0ea5e9', // Sky
     description: 'Solve 2 algorithm problems and review patterns',
+    triggerAnchor: 'After Deep Work Block I',
+    noZeroBaseline: '1 Easy LeetCode problem review',
   },
   {
     id: 'habit-3',
@@ -24,6 +28,8 @@ export const DEFAULT_HABITS: HabitItem[] = [
     targetDays: 20,
     color: '#10b981', // Emerald
     description: 'Strength training or 45m high-intensity cardio',
+    triggerAnchor: 'After afternoon work block',
+    noZeroBaseline: '20 pushups & 20 bodyweight squats',
   },
   {
     id: 'habit-4',
@@ -32,6 +38,8 @@ export const DEFAULT_HABITS: HabitItem[] = [
     targetDays: 26,
     color: '#f59e0b', // Amber
     description: 'Engineering systems, philosophy, or psychology',
+    triggerAnchor: 'Before bedtime wind-down',
+    noZeroBaseline: 'Read 5 pages',
   },
   {
     id: 'habit-5',
@@ -40,6 +48,8 @@ export const DEFAULT_HABITS: HabitItem[] = [
     targetDays: 28,
     color: '#8b5cf6', // Violet
     description: 'Circadian alignment with no screens after 10:30 PM',
+    triggerAnchor: 'After 10:30 PM device cutoff',
+    noZeroBaseline: 'In bed with lights off by 11:30 PM',
   },
 ];
 
@@ -52,6 +62,7 @@ export const INITIAL_TODAY_TASKS: RoutineTask[] = [
     endTime: '08:00',
     status: 'completed',
     notes: 'Sunlight exposure, electrolytes, dynamic stretching',
+    isAnchorBlock: true,
   },
   {
     id: 'task-2',
@@ -61,6 +72,7 @@ export const INITIAL_TODAY_TASKS: RoutineTask[] = [
     endTime: '11:00',
     status: 'completed',
     notes: 'High-leverage focus without notification interruptions',
+    isAnchorBlock: true,
   },
   {
     id: 'task-3',
@@ -79,6 +91,7 @@ export const INITIAL_TODAY_TASKS: RoutineTask[] = [
     endTime: '16:00',
     status: 'planned',
     notes: 'Compound lifts + mobility work',
+    isAnchorBlock: true,
   },
   {
     id: 'task-5',
@@ -152,48 +165,48 @@ export interface CategoryMeta {
 }
 
 export const DEFAULT_CATEGORIES: { id: string; name: string; color: string; isDefault: boolean }[] = [
-  { id: 'deep_work', name: 'Deep Work', color: '#06b6d4', isDefault: true },
-  { id: 'study', name: 'Study & Upskilling', color: '#6366f1', isDefault: true },
-  { id: 'health', name: 'Health & Fitness', color: '#10b981', isDefault: true },
-  { id: 'admin', name: 'Admin & Logistics', color: '#f59e0b', isDefault: true },
-  { id: 'leisure', name: 'Recovery & Leisure', color: '#a855f7', isDefault: true },
+  { id: 'deep_work', name: 'Deep Work', color: '#78b896', isDefault: true },
+  { id: 'study', name: 'Study & Upskilling', color: '#e0a958', isDefault: true },
+  { id: 'health', name: 'Health & Fitness', color: '#5c9c79', isDefault: true },
+  { id: 'admin', name: 'Admin & Logistics', color: '#9c9689', isDefault: true },
+  { id: 'leisure', name: 'Recovery & Leisure', color: '#b97c52', isDefault: true },
 ];
 
 export const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string; badge: string; hex: string }> = {
   deep_work: {
-    bg: 'bg-cyan-50 dark:bg-cyan-950/40',
-    text: 'text-cyan-700 dark:text-cyan-300',
-    border: 'border-cyan-200 dark:border-cyan-800/60',
-    badge: 'bg-cyan-100/80 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 border border-cyan-200/60 dark:border-cyan-800/60',
-    hex: '#06b6d4',
+    bg: 'bg-[var(--accent-primary-soft)]',
+    text: 'text-[var(--accent-primary)]',
+    border: 'border-[var(--accent-primary)]/30',
+    badge: 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30',
+    hex: '#78b896',
   },
   study: {
-    bg: 'bg-indigo-50 dark:bg-indigo-950/40',
-    text: 'text-indigo-700 dark:text-indigo-300',
-    border: 'border-indigo-200 dark:border-indigo-800/60',
-    badge: 'bg-indigo-100/80 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60',
-    hex: '#6366f1',
+    bg: 'bg-[var(--accent-amber-soft)]',
+    text: 'text-[var(--accent-amber)]',
+    border: 'border-[var(--accent-amber)]/30',
+    badge: 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/30',
+    hex: '#e0a958',
   },
   health: {
-    bg: 'bg-emerald-50 dark:bg-emerald-950/40',
-    text: 'text-emerald-700 dark:text-emerald-300',
-    border: 'border-emerald-200 dark:border-emerald-800/60',
-    badge: 'bg-emerald-100/80 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60',
-    hex: '#10b981',
+    bg: 'bg-emerald-500/10',
+    text: 'text-[var(--accent-primary)]',
+    border: 'border-[var(--accent-primary)]/25',
+    badge: 'bg-emerald-500/10 text-[var(--accent-primary)] border border-[var(--accent-primary)]/25',
+    hex: '#5c9c79',
   },
   admin: {
-    bg: 'bg-amber-50 dark:bg-amber-950/40',
-    text: 'text-amber-700 dark:text-amber-300',
-    border: 'border-amber-200 dark:border-amber-800/60',
-    badge: 'bg-amber-100/80 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/60',
-    hex: '#f59e0b',
+    bg: 'bg-[var(--bg-inset)]',
+    text: 'text-[var(--text-secondary)]',
+    border: 'border-[var(--border-hairline)]',
+    badge: 'bg-[var(--bg-inset)] text-[var(--text-secondary)] border border-[var(--border-hairline)]',
+    hex: '#9c9689',
   },
   leisure: {
-    bg: 'bg-purple-50 dark:bg-purple-950/40',
-    text: 'text-purple-700 dark:text-purple-300',
-    border: 'border-purple-200 dark:border-purple-800/60',
-    badge: 'bg-purple-100/80 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60',
-    hex: '#a855f7',
+    bg: 'bg-[var(--accent-amber-soft)]',
+    text: 'text-[var(--accent-amber)]',
+    border: 'border-[var(--accent-amber)]/25',
+    badge: 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/25',
+    hex: '#b97c52',
   }
 };
 
@@ -216,15 +229,15 @@ export function getCategoryStyle(catId: string, customCategories?: { id: string;
   }
 
   const custom = customCategories?.find((c) => c.id === catId);
-  const color = custom?.color || '#38bdf8';
+  const color = custom?.color || '#78b896';
   const name = custom?.name || catId;
 
   return {
     name,
     hex: color,
-    bg: 'bg-slate-100 dark:bg-slate-800/80',
-    text: 'text-slate-800 dark:text-slate-200',
-    border: 'border-slate-200 dark:border-slate-700',
-    badge: 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700',
+    bg: 'bg-[var(--bg-inset)]',
+    text: 'text-[var(--text-primary)]',
+    border: 'border-[var(--border-hairline)]',
+    badge: 'bg-[var(--bg-inset)] text-[var(--text-primary)] border border-[var(--border-strong)]',
   };
 }

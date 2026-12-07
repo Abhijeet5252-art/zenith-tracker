@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { AppState, UserProfile, CategoryDefinition } from '../types';
 import { 
   Download, 
-  RotateCcw, 
   Calendar, 
   ShieldCheck, 
   Check, 
@@ -27,10 +26,10 @@ import {
   Bell,
   BellRing,
   Globe,
-  Github,
   BarChart3,
   Flame,
-  Copy
+  Copy,
+  Smartphone
 } from 'lucide-react';
 import { changeUserPassword, isAdminUser } from '../services/authService';
 import { DEFAULT_CATEGORIES } from '../data';
@@ -48,13 +47,7 @@ import { playHapticClick } from '../services/soundService';
 interface SettingsViewProps {
   appState: AppState;
   currentUser?: UserProfile | null;
-  onResetToBlank: (resetProfileToLevel1?: boolean) => void;
-  onResetToDefaults: () => void;
-  onClearTodayTasks?: () => void;
-  onClearAllRoutines?: () => void;
-  onClearMonthHabits?: () => void;
-  onClearHeatmap?: () => void;
-  onResetProfileToLevel1?: () => void;
+  onResetToBlank: () => void;
   onToggleTheme: () => void;
   onToggleContrast: () => void;
   onTriggerGCalConnect: () => void;
@@ -64,21 +57,15 @@ interface SettingsViewProps {
   onDeleteAccount?: () => void;
   onUpdateCategories?: (categories: CategoryDefinition[]) => void;
   onUpdateRestDays?: (restDays: number[]) => void;
-  onOpenEmbedBadgeModal?: () => void;
   onOpenWeeklyReportModal?: () => void;
   onOpenPublicProfile?: () => void;
+  onOpenAndroidInstallModal?: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   appState,
   currentUser,
   onResetToBlank,
-  onResetToDefaults,
-  onClearTodayTasks,
-  onClearAllRoutines,
-  onClearMonthHabits,
-  onClearHeatmap,
-  onResetProfileToLevel1,
   onToggleTheme,
   onToggleContrast,
   onTriggerGCalConnect,
@@ -88,20 +75,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onDeleteAccount,
   onUpdateCategories,
   onUpdateRestDays,
-  onOpenEmbedBadgeModal,
   onOpenWeeklyReportModal,
   onOpenPublicProfile,
+  onOpenAndroidInstallModal,
 }) => {
   const [confirmBlankModal, setConfirmBlankModal] = useState(false);
-  const [confirmDefaultsModal, setConfirmDefaultsModal] = useState(false);
-  const [confirmClearTodayModal, setConfirmClearTodayModal] = useState(false);
-  const [confirmClearAllRoutinesModal, setConfirmClearAllRoutinesModal] = useState(false);
-  const [confirmClearHabitsModal, setConfirmClearHabitsModal] = useState(false);
-  const [confirmClearHeatmapModal, setConfirmClearHeatmapModal] = useState(false);
-  const [confirmResetLevelModal, setConfirmResetLevelModal] = useState(false);
   const [confirmDeleteAccountModal, setConfirmDeleteAccountModal] = useState(false);
   const [deleteAccountInput, setDeleteAccountInput] = useState('');
-  const [alsoResetLevelInBlank, setAlsoResetLevelInBlank] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   // Web Notification State
@@ -158,7 +138,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   // New Category State
   const [newCatName, setNewCatName] = useState('');
-  const [newCatColor, setNewCatColor] = useState('#06b6d4');
+  const [newCatColor, setNewCatColor] = useState('#2f6f52');
   const [isAddingCategory, setIsAddingCategory] = useState(false);
 
   const categories = appState.categories || DEFAULT_CATEGORIES;
@@ -283,20 +263,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setTimeout(() => setExportNotice(null), 3000);
   };
 
+  const cardClass = `p-6 rounded-3xl bg-[var(--bg-surface)] border transition-colors ${
+    appState.highContrast ? 'border-[var(--border-strong)]' : 'border-[var(--border-hairline)]'
+  }`;
+
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="p-6 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs">
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+      <div className={cardClass}>
+        <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)] tracking-tight">
           Settings & Data Management
         </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+        <p className="text-sm text-[var(--text-secondary)] mt-1">
           Control your appearance themes, export full productivity records, or sync with external calendars.
         </p>
 
         {exportNotice && (
-          <div className="mt-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600" />
+          <div className="mt-4 p-3 rounded-xl bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/25 text-xs font-semibold text-[var(--accent-primary)] flex items-center gap-2">
+            <Check className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
             {exportNotice}
           </div>
         )}
@@ -304,32 +288,32 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* User Account & Isolated Workspace Identity */}
       {currentUser && (
-        <div className="p-6 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
+        <div className={`${cardClass} space-y-4`}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3.5">
               {currentUser.avatar ? (
                 <img
                   src={currentUser.avatar}
                   alt={currentUser.name}
-                  className="w-12 h-12 rounded-2xl object-cover border-2 border-cyan-500/40 shadow-md shadow-cyan-500/10"
+                  className="w-12 h-12 rounded-2xl object-cover border-2 border-[var(--accent-primary)]/40"
                   referrerPolicy="no-referrer"
                 />
               ) : (
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-indigo-600 text-white font-bold text-base flex items-center justify-center shadow-md">
+                <div className="w-12 h-12 rounded-2xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] font-display font-semibold text-lg flex items-center justify-center">
                   {currentUser.name[0]}
                 </div>
               )}
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">
                     {currentUser.name}
                   </h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 uppercase tracking-wider">
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20 uppercase tracking-wider">
                     {currentUser.accountType || currentUser.tier}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                  ID: <span className="text-cyan-600 dark:text-cyan-400">{currentUser.id}</span> • {currentUser.email}
+                <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5">
+                  ID: <span className="text-[var(--accent-primary)]">{currentUser.id}</span> • {currentUser.email}
                 </p>
               </div>
             </div>
@@ -339,7 +323,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAuthModal}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shadow-xs"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-inset)] text-[var(--text-primary)] hover:border-[var(--border-strong)] border border-[var(--border-hairline)] transition-colors"
                 >
                   Switch Profile
                 </button>
@@ -348,7 +332,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 border border-rose-200 dark:border-rose-800/60 transition-colors shadow-xs"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 border border-rose-500/25 transition-colors"
                 >
                   Sign Out
                 </button>
@@ -356,41 +340,37 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/80 text-xs">
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40">
-              <span className="text-[10px] text-slate-400 block uppercase tracking-wider font-semibold">Active Streak</span>
-              <span className="font-bold text-orange-500 font-mono text-sm">{currentUser.currentStreak} Days</span>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-3 border-t border-[var(--border-hairline)] text-xs">
+            <div className="p-3 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
+              <span className="text-[10px] text-[var(--text-muted)] block uppercase tracking-wider font-semibold">Active Streak</span>
+              <span className="font-bold text-[var(--accent-amber)] font-mono tabular-nums text-sm">{currentUser.currentStreak} Days</span>
             </div>
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40">
-              <span className="text-[10px] text-slate-400 block uppercase tracking-wider font-semibold">Total XP</span>
-              <span className="font-bold text-amber-500 font-mono text-sm">{currentUser.xp || 0} XP (Lvl {currentUser.level || 1})</span>
+            <div className="p-3 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
+              <span className="text-[10px] text-[var(--text-muted)] block uppercase tracking-wider font-semibold">Deep Work</span>
+              <span className="font-bold text-[var(--accent-primary)] font-mono tabular-nums text-sm">{((currentUser.totalFocusMinutes || 0) / 60).toFixed(1)} hrs</span>
             </div>
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40">
-              <span className="text-[10px] text-slate-400 block uppercase tracking-wider font-semibold">Discipline Rank</span>
-              <span className="font-bold text-emerald-500 text-sm">{currentUser.rank || 'Novice'}</span>
-            </div>
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40">
-              <span className="text-[10px] text-slate-400 block uppercase tracking-wider font-semibold">Data Isolation</span>
-              <span className="font-bold text-cyan-500 text-sm">Protected Sandbox</span>
+            <div className="p-3 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] col-span-2 sm:col-span-1">
+              <span className="text-[10px] text-[var(--text-muted)] block uppercase tracking-wider font-semibold">Data Isolation</span>
+              <span className="font-semibold text-[var(--text-primary)] text-sm">Protected Sandbox</span>
             </div>
           </div>
         </div>
       )}
 
-      {/* Security & Password Management (For All Users) */}
+      {/* Security & Password Management */}
       {currentUser && (
-        <div className="p-6 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
+        <div className={`${cardClass} space-y-4`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60">
+              <div className="p-2.5 rounded-xl bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/25">
                 <KeyRound className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                   Security & Password
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                  Update your workspace password at any time. (Default initial password: <code className="font-mono text-cyan-600 dark:text-cyan-400">password123</code>)
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Update your workspace password at any time. (Default initial password: <code className="font-mono text-[var(--accent-primary)]">password123</code>)
                 </p>
               </div>
             </div>
@@ -399,13 +379,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {passwordNotice && (
             <div className={`p-3.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 ${
               passwordNotice.type === 'success'
-                ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-800 dark:text-emerald-300'
-                : 'bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 text-rose-800 dark:text-rose-300'
+                ? 'bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/25 text-[var(--accent-primary)]'
+                : 'bg-rose-500/10 border border-rose-500/25 text-rose-500'
             }`}>
               {passwordNotice.type === 'success' ? (
-                <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                <Check className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
               ) : (
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
               )}
               <span>{passwordNotice.text}</span>
             </div>
@@ -414,23 +394,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <form onSubmit={handleUpdatePassword} className="space-y-3 pt-1">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                   Current Password
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-muted)]" />
                   <input
                     type={showPassToggle ? 'text' : 'password'}
                     placeholder="Current password..."
                     value={currentPasswordInput}
                     onChange={(e) => setCurrentPasswordInput(e.target.value)}
-                    className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-amber-500 font-mono transition-all"
+                    className="w-full pl-9 pr-8 py-2 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-xl text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:border-[var(--accent-amber)] font-mono transition-colors"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassToggle(!showPassToggle)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   >
                     {showPassToggle ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
@@ -438,17 +418,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                   New Password (min 4 chars)
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-muted)]" />
                   <input
                     type={showPassToggle ? 'text' : 'password'}
                     placeholder="New password..."
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-amber-500 font-mono transition-all"
+                    className="w-full pl-9 pr-3 py-2 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-xl text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:border-[var(--accent-amber)] font-mono transition-colors"
                     required
                     minLength={4}
                   />
@@ -456,17 +436,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                   Confirm New Password
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-muted)]" />
                   <input
                     type={showPassToggle ? 'text' : 'password'}
                     placeholder="Re-type new password..."
                     value={confirmNewPasswordInput}
                     onChange={(e) => setConfirmNewPasswordInput(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-amber-500 font-mono transition-all"
+                    className="w-full pl-9 pr-3 py-2 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-xl text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:border-[var(--accent-amber)] font-mono transition-colors"
                     required
                     minLength={4}
                   />
@@ -478,10 +458,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="submit"
                 disabled={isChangingPassword}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-md shadow-amber-500/20 transition-all flex items-center gap-2 disabled:opacity-50"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent-amber)] hover:opacity-90 text-[var(--accent-primary-fg)] transition-all flex items-center gap-2 disabled:opacity-50"
               >
                 {isChangingPassword ? (
-                  <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-3.5 h-3.5 border-2 border-[var(--accent-primary-fg)]/30 border-t-[var(--accent-primary-fg)] rounded-full animate-spin" />
                 ) : (
                   <KeyRound className="w-3.5 h-3.5" />
                 )}
@@ -493,48 +473,50 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {/* Visual & Theme Preferences */}
-      <div className="p-6 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+      <div className={`${cardClass} space-y-4`}>
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
           Theme & Display
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-between">
+          <div className="p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-cyan-100 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-400 border border-cyan-200/60 dark:border-cyan-800/60">
+              <div className="p-2.5 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
                 {appState.theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
               </div>
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">Appearance</p>
-                <p className="text-xs text-slate-600 dark:text-slate-400 capitalize">{appState.theme} Mode (Pastel / Sleek Slate)</p>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">Appearance</p>
+                <p className="text-xs text-[var(--text-secondary)] capitalize">
+                  {appState.theme} Mode ({appState.theme === 'dark' ? 'Warm Obsidian & Sage' : 'Editorial Stone & Sage'})
+                </p>
               </div>
             </div>
             <button
               onClick={onToggleTheme}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700/80 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors shadow-xs"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors shrink-0"
             >
               Switch to {appState.theme === 'dark' ? 'Light' : 'Dark'}
             </button>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-between">
+          <div className="p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 border border-purple-200/60 dark:border-purple-800/60">
+              <div className="p-2.5 rounded-xl bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/20">
                 <Contrast className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">High Contrast</p>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  {appState.highContrast ? 'Enabled for maximal legibility' : 'Standard aesthetic gradients'}
+                <p className="text-sm font-semibold text-[var(--text-primary)]">High Contrast</p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {appState.highContrast ? 'Enabled for maximal legibility' : 'Standard editorial hairline contrast'}
                 </p>
               </div>
             </div>
             <button
               onClick={onToggleContrast}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shadow-xs ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 ${
                 appState.highContrast 
-                  ? 'bg-purple-600 text-white border-purple-600' 
-                  : 'bg-white dark:bg-slate-700/80 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-[var(--accent-primary)]' 
+                  : 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)]'
               }`}
             >
               {appState.highContrast ? 'ON' : 'OFF'}
@@ -543,42 +525,100 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      {/* Google Calendar Integration */}
-      <div className="p-6 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
+      {/* Android & PWA App Installation Card */}
+      <div className={`${cardClass} space-y-4`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-cyan-100 dark:bg-cyan-950/80 text-cyan-600 dark:text-cyan-400 border border-cyan-200/60 dark:border-cyan-800/60">
+            <div className="p-2.5 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
+              <Smartphone className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                  Android App & PWA Installation
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
+                  Android Ready
+                </span>
+              </div>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                Download Zenith to your Android phone with offline storage, full-screen canvas, and zero battery drain.
+              </p>
+            </div>
+          </div>
+
+          {onOpenAndroidInstallModal && (
+            <button
+              onClick={() => {
+                playHapticClick('thock');
+                onOpenAndroidInstallModal();
+              }}
+              className="px-4 py-2 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shrink-0"
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span>Download & Setup</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <div className="p-3 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">Chrome on Android</p>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              Tap Chrome menu ⋮ → "Install app" to add to launcher
+            </p>
+          </div>
+          <div className="p-3 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">Full Offline Cache</p>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              SW Cache v2 enabled for complete offline continuity
+            </p>
+          </div>
+          <div className="p-3 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">APK Packaging</p>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              Build signed APK / AAB via PWABuilder or Bubblewrap
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Google Calendar Integration */}
+      <div className={`${cardClass} space-y-4`}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
               <Calendar className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                 Google Calendar Synchronization
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 Automatically push time-blocked deep work and study sessions directly to your primary calendar.
               </p>
             </div>
           </div>
 
-          <div>
+          <div className="shrink-0">
             {appState.gcalConnected ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/25 text-[var(--accent-primary)] text-xs font-semibold">
                 <ShieldCheck className="w-3.5 h-3.5" /> Connected
               </span>
             ) : (
-              <span className="text-xs text-slate-400">Not Connected</span>
+              <span className="text-xs text-[var(--text-muted)]">Not Connected</span>
             )}
           </div>
         </div>
 
-        <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60">
-          <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
-            <p className="font-medium text-slate-900 dark:text-white">
+        <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
+          <div className="text-xs text-[var(--text-secondary)] space-y-1">
+            <p className="font-medium text-[var(--text-primary)]">
               {appState.gcalConnected 
                 ? `Active Account: ${appState.gcalEmail || 'Google User'}`
                 : 'Connect your Google account to enable 1-click schedule sync.'}
             </p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-[var(--text-muted)]">
               Creates events with color-coded categories matching Deep Work, Study, Health, and Admin.
             </p>
           </div>
@@ -587,14 +627,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {appState.gcalConnected ? (
               <button
                 onClick={onDisconnectGCal}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-50 dark:bg-red-950/40 hover:bg-red-100 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/25 transition-colors"
               >
                 Disconnect
               </button>
             ) : (
               <button
                 onClick={onTriggerGCalConnect}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-600 hover:to-indigo-700 text-white shadow-md shadow-cyan-500/20 transition-all flex items-center gap-2"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] transition-all flex items-center gap-2"
               >
                 <Calendar className="w-3.5 h-3.5" />
                 Connect Calendar
@@ -605,39 +645,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Web Push Notifications & Evening Streak Guard */}
-      <div className="p-6 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
+      <div className={`${cardClass} space-y-4`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-orange-100 dark:bg-orange-950/80 text-orange-600 dark:text-orange-400 border border-orange-200/60 dark:border-orange-800/60">
+            <div className="p-2.5 rounded-xl bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/25">
               <BellRing className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                   Web Push Notifications & Streak Guard
                 </h3>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                   notifPermission === 'granted'
-                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
+                    ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border-[var(--accent-primary)]/25'
                     : notifPermission === 'denied'
-                    ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800'
-                    : 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800'
+                    ? 'bg-rose-500/10 text-rose-500 border-rose-500/25'
+                    : 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border-[var(--accent-amber)]/25'
                 }`}>
                   {notifPermission === 'granted' ? 'Active / Granted' : notifPermission === 'denied' ? 'Permission Blocked' : 'Permission Required'}
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 Receive browser alerts 5 minutes before scheduled routine blocks and get evening streak defense warnings.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {notifPermission !== 'granted' ? (
               <button
                 type="button"
                 onClick={handleRequestPermission}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white shadow-md shadow-orange-500/20 transition-all flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--accent-amber)] hover:opacity-90 text-[var(--accent-primary-fg)] transition-all flex items-center gap-1.5"
               >
                 <Bell className="w-3.5 h-3.5" />
                 <span>Enable Push Alerts</span>
@@ -646,9 +686,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={handleSendTestNotif}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-inset)] hover:border-[var(--border-strong)] text-[var(--text-primary)] border border-[var(--border-hairline)] transition-all flex items-center gap-1.5"
               >
-                <Sparkles className="w-3.5 h-3.5 text-orange-500" />
+                <Sparkles className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
                 <span>Send Test Alert</span>
               </button>
             )}
@@ -656,73 +696,73 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {testNotifNotice && (
-          <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/80 text-orange-800 dark:text-orange-300 text-xs font-medium flex items-center gap-2">
-            <Check className="w-4 h-4 text-orange-600 shrink-0" />
+          <div className="p-3 rounded-xl bg-[var(--accent-amber-soft)] border border-[var(--accent-amber)]/25 text-[var(--accent-amber)] text-xs font-medium flex items-center gap-2">
+            <Check className="w-4 h-4 shrink-0" />
             <span>{testNotifNotice}</span>
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
           {/* Pre-block reminder toggle */}
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-slate-900 dark:text-white">5-Min Pre-Block Alert</p>
-              <p className="text-[11px] text-slate-500">Alert before task starts</p>
+              <p className="text-xs font-semibold text-[var(--text-primary)]">5-Min Pre-Block Alert</p>
+              <p className="text-[11px] text-[var(--text-muted)]">Alert before task starts</p>
             </div>
             <button
               type="button"
               onClick={() => handleToggleNotifSetting('preBlockReminder')}
-              className={`w-10 h-6 rounded-full transition-colors relative ${
-                notifSettings.preBlockReminder ? 'bg-orange-500' : 'bg-slate-300 dark:bg-slate-700'
+              className={`w-10 h-6 rounded-full transition-colors relative shrink-0 ${
+                notifSettings.preBlockReminder ? 'bg-[var(--accent-amber)]' : 'bg-[var(--border-strong)]'
               }`}
             >
-              <span className={`block w-4 h-4 rounded-full bg-white transition-transform ${
+              <span className={`block w-4 h-4 rounded-full bg-[var(--bg-surface)] transition-transform ${
                 notifSettings.preBlockReminder ? 'translate-x-5' : 'translate-x-1'
               }`} />
             </button>
           </div>
 
           {/* Evening Streak Guard Toggle */}
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-slate-900 dark:text-white">Evening Streak Guard</p>
+              <p className="text-xs font-semibold text-[var(--text-primary)]">Evening Streak Guard</p>
               <div className="flex items-center gap-1 mt-0.5">
                 <input
                   type="time"
                   value={notifSettings.eveningReminderTime || '21:00'}
                   onChange={(e) => handleUpdateEveningTime(e.target.value)}
-                  className="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[10px] font-mono text-slate-800 dark:text-slate-200"
+                  className="px-1.5 py-0.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[10px] font-mono tabular-nums text-[var(--text-primary)]"
                 />
-                <span className="text-[10px] text-slate-400">warns missed habits</span>
+                <span className="text-[10px] text-[var(--text-muted)]">warns missed</span>
               </div>
             </div>
             <button
               type="button"
               onClick={() => handleToggleNotifSetting('eveningStreakGuard')}
-              className={`w-10 h-6 rounded-full transition-colors relative ${
-                notifSettings.eveningStreakGuard ? 'bg-orange-500' : 'bg-slate-300 dark:bg-slate-700'
+              className={`w-10 h-6 rounded-full transition-colors relative shrink-0 ${
+                notifSettings.eveningStreakGuard ? 'bg-[var(--accent-amber)]' : 'bg-[var(--border-strong)]'
               }`}
             >
-              <span className={`block w-4 h-4 rounded-full bg-white transition-transform ${
+              <span className={`block w-4 h-4 rounded-full bg-[var(--bg-surface)] transition-transform ${
                 notifSettings.eveningStreakGuard ? 'translate-x-5' : 'translate-x-1'
               }`} />
             </button>
           </div>
 
           {/* Audio Chimes */}
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-slate-900 dark:text-white">Audio Chimes</p>
-              <p className="text-[11px] text-slate-500">Procedural bell on trigger</p>
+              <p className="text-xs font-semibold text-[var(--text-primary)]">Audio Chimes</p>
+              <p className="text-[11px] text-[var(--text-muted)]">Procedural bell on trigger</p>
             </div>
             <button
               type="button"
               onClick={() => handleToggleNotifSetting('soundEnabled')}
-              className={`w-10 h-6 rounded-full transition-colors relative ${
-                notifSettings.soundEnabled ? 'bg-orange-500' : 'bg-slate-300 dark:bg-slate-700'
+              className={`w-10 h-6 rounded-full transition-colors relative shrink-0 ${
+                notifSettings.soundEnabled ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-strong)]'
               }`}
             >
-              <span className={`block w-4 h-4 rounded-full bg-white transition-transform ${
+              <span className={`block w-4 h-4 rounded-full bg-[var(--bg-surface)] transition-transform ${
                 notifSettings.soundEnabled ? 'translate-x-5' : 'translate-x-1'
               }`} />
             </button>
@@ -730,40 +770,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      {/* Public Vanity Profile & Dynamic GitHub Badges */}
-      <div className="p-6 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
+      {/* Public Accountability Profile */}
+      <div className={`${cardClass} space-y-4`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
+            <div className="p-2.5 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
               <Globe className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-                Public Accountability & Embed Badges
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                Public Accountability Ledger
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                Share a privacy-anonymized vanity accountability ledger with friends or embed live streak badges in GitHub READMEs.
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                Share a privacy-anonymized accountability ledger with friends.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            {onOpenEmbedBadgeModal && (
-              <button
-                type="button"
-                onClick={onOpenEmbedBadgeModal}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-black text-white dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-700 shadow-sm flex items-center gap-1.5 transition-all"
-              >
-                <Github className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Get SVG Badges</span>
-              </button>
-            )}
-
             {onOpenPublicProfile && (
               <button
                 type="button"
                 onClick={onOpenPublicProfile}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-md shadow-emerald-500/20 flex items-center gap-1.5 transition-all"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] flex items-center gap-1.5 transition-all"
               >
                 <Globe className="w-3.5 h-3.5" />
                 <span>View Public Profile</span>
@@ -772,30 +801,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <p className="text-xs font-semibold text-slate-900 dark:text-white">Your Public Vanity URL:</p>
-            <p className="text-xs font-mono text-cyan-600 dark:text-cyan-400 break-all select-all">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">Your Public Profile URL:</p>
+            <p className="text-xs font-mono text-[var(--accent-primary)] break-all select-all">
               {publicProfileUrl}
             </p>
-            <p className="text-[11px] text-slate-500">
-              🔒 Privacy-first: Specific task notes and confidential habit titles are masked into generic warrior badges.
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Privacy-first: Specific task notes and confidential habit titles are shielded automatically.
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleCopyProfileUrl}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all flex items-center gap-1.5 shrink-0 shadow-xs"
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all flex items-center gap-1.5 shrink-0"
           >
             {copiedProfileUrl ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-500" />
-                <span className="text-emerald-600 dark:text-emerald-400">Copied URL!</span>
+                <Check className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                <span className="text-[var(--accent-primary)]">Copied URL!</span>
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-slate-400" />
+                <Copy className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                 <span>Copy URL</span>
               </>
             )}
@@ -804,17 +833,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Weekly Retrospective & Notion / Obsidian Markdown Exporter */}
-      <div className="p-6 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
+      <div className={`${cardClass} space-y-4`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
+            <div className="p-2.5 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
               <BarChart3 className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                 Weekly Retrospective & Notion / PDF Exporter
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 Generate clean, structured weekly retrospectives formatted for direct paste into Notion, Obsidian, or Print-to-PDF.
               </p>
             </div>
@@ -824,7 +853,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={onOpenWeeklyReportModal}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-500 to-cyan-600 hover:from-indigo-600 hover:to-cyan-700 text-white shadow-md shadow-indigo-500/20 flex items-center gap-1.5 transition-all"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] flex items-center gap-1.5 transition-all shrink-0"
             >
               <BarChart3 className="w-3.5 h-3.5" />
               <span>Launch Weekly Retrospective</span>
@@ -834,22 +863,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Configurable Rest / Grace Days */}
-      <div className="p-6 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
+      <div className={`${cardClass} space-y-4`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
+            <div className="p-2.5 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
               <HeartHandshake className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                 Scheduled Rest & Streak Grace Days
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 Designate planned rest days. Missed habit check-offs on scheduled grace days will not break your consecutive streak.
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60">
+          <span className="text-xs font-mono tabular-nums font-semibold px-2.5 py-1 rounded-full bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20 self-start sm:self-auto">
             {restDays.length} Grace Days Active
           </span>
         </div>
@@ -873,13 +902,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   onClick={() => handleToggleRestDay(day.index)}
                   className={`p-3 rounded-xl border text-center transition-all ${
                     isSelected
-                      ? 'bg-gradient-to-br from-indigo-500 to-cyan-600 text-white border-indigo-400 shadow-md shadow-indigo-500/20'
-                      : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:border-indigo-400'
+                      ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
-                  <span className="block text-xs font-bold">{day.name}</span>
-                  <span className={`text-[10px] mt-0.5 block ${isSelected ? 'text-indigo-100 font-semibold' : 'text-slate-400'}`}>
-                    {isSelected ? '🛡️ Grace' : 'Active'}
+                  <span className="block text-xs font-semibold">{day.name}</span>
+                  <span className={`text-[10px] mt-0.5 block ${isSelected ? 'opacity-90 font-semibold' : 'text-[var(--text-muted)]'}`}>
+                    {isSelected ? 'Grace' : 'Active'}
                   </span>
                 </button>
               );
@@ -889,17 +918,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Custom Category & Tag Engine */}
-      <div className="p-6 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
+      <div className={`${cardClass} space-y-4`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-teal-100 dark:bg-teal-950/80 text-teal-600 dark:text-teal-400 border border-teal-200/60 dark:border-teal-800/60">
+            <div className="p-2.5 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
               <Tag className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                 Custom Category & Tag Engine
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 Customize tags and color coding across routine blocks, habits, and focus analytics.
               </p>
             </div>
@@ -908,7 +937,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             type="button"
             onClick={() => setIsAddingCategory(!isAddingCategory)}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-500 hover:bg-teal-600 text-white shadow-md shadow-teal-500/20 transition-all flex items-center justify-center gap-1.5 self-start sm:self-auto"
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] transition-all flex items-center justify-center gap-1.5 self-start sm:self-auto"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Category</span>
@@ -916,10 +945,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {isAddingCategory && (
-          <form onSubmit={handleAddCategory} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+          <form onSubmit={handleAddCategory} className="p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                   Category Name
                 </label>
                 <input
@@ -927,26 +956,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   placeholder="e.g., Coding, Mindfulness, Reading"
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl text-xs text-[var(--text-primary)] focus:outline-hidden focus:border-[var(--accent-primary)]"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                   Color Palette
                 </label>
                 <div className="flex items-center gap-2 flex-wrap pt-0.5">
                   {[
-                    '#06b6d4', '#6366f1', '#10b981', '#f59e0b', 
-                    '#ec4899', '#8b5cf6', '#14b8a6', '#f97316', '#84cc16', '#3b82f6'
+                    '#78b896', '#2f6f52', '#e0a958', '#b87924',
+                    '#64748b', '#10b981', '#d97706', '#0d9488', '#84cc16', '#e11d48'
                   ].map((hex) => (
                     <button
                       key={hex}
                       type="button"
                       onClick={() => setNewCatColor(hex)}
                       className={`w-6 h-6 rounded-full border-2 transition-transform ${
-                        newCatColor === hex ? 'scale-125 border-white shadow-md' : 'border-transparent hover:scale-110'
+                        newCatColor === hex ? 'scale-125 border-[var(--text-primary)]' : 'border-transparent hover:scale-110'
                       }`}
                       style={{ backgroundColor: hex }}
                     />
@@ -959,13 +988,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsAddingCategory(false)}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-white"
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-teal-500 hover:bg-teal-600 text-white shadow-sm"
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)]"
               >
                 Save Category
               </button>
@@ -977,14 +1006,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {categories.map((cat) => (
             <div
               key={cat.id}
-              className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2"
+              className="p-3 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-between gap-2"
             >
               <div className="flex items-center gap-2 truncate">
                 <span
-                  className="w-3.5 h-3.5 rounded-full shrink-0 shadow-xs"
+                  className="w-3.5 h-3.5 rounded-full shrink-0"
                   style={{ backgroundColor: cat.color }}
                 />
-                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
                   {cat.name}
                 </span>
               </div>
@@ -992,7 +1021,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDeleteCategory(cat.id)}
-                  className="p-1 text-slate-400 hover:text-rose-500 transition-colors"
+                  className="p-1 text-[var(--text-muted)] hover:text-rose-500 transition-colors"
                   title="Delete Category"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1004,209 +1033,98 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Export & Data Management */}
-      <div className="p-6 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+      <div className={`${cardClass} space-y-4`}>
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
           Data Export & Portability
         </h3>
-        <p className="text-xs text-slate-600 dark:text-slate-400">
+        <p className="text-xs text-[var(--text-secondary)]">
           All data is automatically preserved in your browser's local storage. You can download complete backups at any time.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
           <button
             onClick={handleExportJSON}
-            className="flex items-center justify-between p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60 transition-all text-left group"
+            className="flex items-center justify-between p-4 rounded-xl bg-[var(--bg-inset)] hover:border-[var(--border-strong)] border border-[var(--border-hairline)] transition-all text-left group"
           >
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-cyan-100 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-400 border border-cyan-200/60 dark:border-cyan-800/60">
+              <div className="p-2.5 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
                 <FileJson className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-cyan-500 transition-colors">
+                <p className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
                   Export Full Data (JSON)
                 </p>
-                <p className="text-xs text-slate-500">Tasks, habit logs, focus ratings</p>
+                <p className="text-xs text-[var(--text-muted)]">Tasks, habit logs, focus ratings</p>
               </div>
             </div>
-            <Download className="w-4 h-4 text-slate-400 group-hover:text-cyan-500 transition-colors" />
+            <Download className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] transition-colors" />
           </button>
 
           <button
             onClick={handleExportCSV}
-            className="flex items-center justify-between p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60 transition-all text-left group"
+            className="flex items-center justify-between p-4 rounded-xl bg-[var(--bg-inset)] hover:border-[var(--border-strong)] border border-[var(--border-hairline)] transition-all text-left group"
           >
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
+              <div className="p-2.5 rounded-xl bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/20">
                 <FileSpreadsheet className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-emerald-500 transition-colors">
+                <p className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-amber)] transition-colors">
                   Export Monthly Matrix (CSV)
                 </p>
-                <p className="text-xs text-slate-500">Spreadsheet-ready 31-day table</p>
+                <p className="text-xs text-[var(--text-muted)]">Spreadsheet-ready 31-day table</p>
               </div>
             </div>
-            <Download className="w-4 h-4 text-slate-400 group-hover:text-emerald-500 transition-colors" />
+            <Download className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--accent-amber)] transition-colors" />
           </button>
         </div>
       </div>
 
-      {/* Data Management & Reset Controls */}
-      <div className="p-6 rounded-2xl bg-slate-50 dark:bg-[#0b1329]/80 border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-800 pb-3">
+      {/* Data Management & Reset Controls (Only 2 Cards Kept) */}
+      <div className={`${cardClass} space-y-5`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-500" /> Reset & Clear Controls
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-[var(--accent-amber)]" /> Reset & Clear Controls
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              Selectively clear daily schedule blocks, reset habit checks, or reset user level & data.
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+              Reset your workspace data or permanently delete your account.
             </p>
           </div>
-          {currentUser && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 dark:bg-cyan-950/60 border border-cyan-400/30 text-cyan-700 dark:text-cyan-300 text-xs font-semibold self-start sm:self-auto">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Current Level: {currentUser.level || 1} ({currentUser.xp || 0} XP)</span>
-            </div>
-          )}
         </div>
 
         {/* Action Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* 1. Clear Day Routine */}
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60 flex flex-col justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                Clear Day-Wise Routine (0 Plans)
-              </p>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                Clears scheduled time blocks leaving exactly 0 plans for any day or all days, without affecting habits or XP.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={() => setConfirmClearTodayModal(true)}
-                className="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors flex items-center justify-center gap-1.5 shadow-xs"
-              >
-                <Trash2 className="w-3.5 h-3.5 text-amber-500" />
-                Clear Today
-              </button>
-              <button
-                onClick={() => setConfirmClearAllRoutinesModal(true)}
-                className="px-2.5 py-2 rounded-xl text-xs font-semibold bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors flex items-center justify-center gap-1.5 shadow-xs"
-              >
-                <Trash2 className="w-3.5 h-3.5 text-red-500" />
-                Clear All (0 Plans)
-              </button>
-            </div>
-          </div>
 
-          {/* 2. Clear Month Habit Checks */}
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60 flex flex-col justify-between gap-3">
+          {/* 1. Reset to Blank Slate */}
+          <div className="p-4 rounded-2xl bg-rose-500/[0.06] border border-rose-500/25 flex flex-col justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                Clear Month Habit Checks
-              </p>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                Unchecks all habit checkmarks for {appState.selectedMonth}, keeping your habit definitions and progress safe.
-              </p>
-            </div>
-            <button
-              onClick={() => setConfirmClearHabitsModal(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors flex items-center justify-center gap-1.5 shadow-xs w-full"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-sky-500" />
-              Clear Habit Checks ({appState.selectedMonth})
-            </button>
-          </div>
-
-          {/* 3. Restore Default Discipline Template */}
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60 flex flex-col justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                Restore Sample Discipline Routine
-              </p>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                Loads curated Deep Work, DSA, and workout blocks alongside standard habits.
-              </p>
-            </div>
-            <button
-              onClick={() => setConfirmDefaultsModal(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors flex items-center justify-center gap-1.5 shadow-xs w-full"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-indigo-500" />
-              Restore Sample Template
-            </button>
-          </div>
-
-          {/* 4. Clear 365-Day Annual Heatmap */}
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60 flex flex-col justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Calendar className="w-4 h-4 text-emerald-500" />
-                Clear 365-Day Annual Heatmap
-              </p>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                Clears all annual habit logs, deep work history, and daily ratings across the year for a completely blank 365-day consistency grid.
-              </p>
-            </div>
-            <button
-              onClick={() => setConfirmClearHeatmapModal(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400 hover:border-red-300 dark:hover:border-red-800 transition-colors flex items-center justify-center gap-1.5 shadow-xs w-full"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              Clear Annual Heatmap
-            </button>
-          </div>
-
-          {/* 5. Reset Level & Progress to Level 1 */}
-          <div className="p-4 rounded-xl bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 flex flex-col justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-amber-900 dark:text-amber-300">
-                Reset Progress to Level 1 (Fresh Start)
-              </p>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                Resets your account rank to Novice (Level 1, 0 XP, 0 streak), allowing you to experience the gamification progression from the beginning.
-              </p>
-            </div>
-            <button
-              onClick={() => setConfirmResetLevelModal(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition-colors flex items-center justify-center gap-1.5 shadow-xs w-full"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset Level to Level 1 (0 XP)
-            </button>
-          </div>
-
-          {/* 6. Reset to Blank Slate */}
-          <div className="p-4 rounded-xl bg-red-50/30 dark:bg-red-950/20 border border-red-200/80 dark:border-red-900/40 flex flex-col justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-red-900 dark:text-red-300">
+              <p className="text-sm font-semibold text-rose-500">
                 Reset All to Blank Slate
               </p>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
                 Clears all tasks, habit records, and annual heatmaps to start completely fresh.
               </p>
             </div>
             <button
               onClick={() => {
-                setAlsoResetLevelInBlank(false);
                 setConfirmBlankModal(true);
               }}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition-colors flex items-center justify-center gap-1.5 shadow-md shadow-red-600/20 w-full"
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors flex items-center justify-center gap-1.5 w-full"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Reset Tasks & Habits
             </button>
           </div>
 
-          {/* 7. Delete User Account */}
-          <div className="p-4 rounded-xl bg-rose-50/50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-900/50 flex flex-col justify-between gap-3">
+          {/* 2. Delete User Account */}
+          <div className="p-4 rounded-2xl bg-rose-500/[0.08] border border-rose-500/35 flex flex-col justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-rose-900 dark:text-rose-300 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+              <p className="text-sm font-semibold text-rose-500 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-rose-500" />
                 Delete My Account
               </p>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
                 Permanently delete your account profile and erase all isolated workspace records from this system.
               </p>
             </div>
@@ -1215,7 +1133,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 setDeleteAccountInput('');
                 setConfirmDeleteAccountModal(true);
               }}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-800 text-white transition-colors flex items-center justify-center gap-1.5 shadow-md shadow-rose-700/20 w-full"
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-800 text-white transition-colors flex items-center justify-center gap-1.5 w-full"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Delete Account Permanently
@@ -1224,223 +1142,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      {/* Confirm Clear Today Routine Modal */}
-      {confirmClearTodayModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Trash2 className="w-4 h-4 text-amber-500" />
-              Clear Today's Routine?
-            </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              This will remove all scheduled time blocks for today ({appState.currentDate}), setting it to 0 plans. Your habits and level progress will NOT be affected.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                onClick={() => setConfirmClearTodayModal(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  if (onClearTodayTasks) onClearTodayTasks();
-                  setConfirmClearTodayModal(false);
-                  setExportNotice("Today's routine cleared (0 plans scheduled).");
-                  setTimeout(() => setExportNotice(null), 3500);
-                }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 shadow-sm"
-              >
-                Clear Routine
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Confirm Clear All Day-Wise Routines Modal */}
-      {confirmClearAllRoutinesModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Trash2 className="w-4 h-4 text-red-500" />
-              Clear All Days' Routines (0 Plans)?
-            </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              This will clear scheduled time blocks across all dates, resetting every day to 0 plans. Your habits, heatmap consistency records, and XP progress will NOT be affected.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                onClick={() => setConfirmClearAllRoutinesModal(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  if (onClearAllRoutines) {
-                    onClearAllRoutines();
-                  } else if (onClearTodayTasks) {
-                    onClearTodayTasks();
-                  }
-                  setConfirmClearAllRoutinesModal(false);
-                  setExportNotice('All day-wise routines cleared to 0 plans.');
-                  setTimeout(() => setExportNotice(null), 3500);
-                }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700 shadow-sm"
-              >
-                Clear All Days
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Confirm Clear Month Habit Checks Modal */}
-      {confirmClearHabitsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h4 className="text-base font-bold text-slate-900 dark:text-white">
-              Clear Month Habit Checks?
-            </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              This will uncheck all habit checkboxes for {appState.selectedMonth}. Your habit definitions and level progress will remain intact.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                onClick={() => setConfirmClearHabitsModal(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  if (onClearMonthHabits) onClearMonthHabits();
-                  setConfirmClearHabitsModal(false);
-                  setExportNotice(`Habit checks for ${appState.selectedMonth} cleared.`);
-                  setTimeout(() => setExportNotice(null), 3500);
-                }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 shadow-sm"
-              >
-                Clear Habit Checks
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Confirm Clear Heatmap History Modal */}
-      {confirmClearHeatmapModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Trash2 className="w-4 h-4 text-red-500" />
-              Clear Annual Heatmap?
-            </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              This will clear all 365-day habit check history, logged deep work sessions, and daily ratings across the year for a completely blank fresh start.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                onClick={() => setConfirmClearHeatmapModal(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  if (onClearHeatmap) onClearHeatmap();
-                  setConfirmClearHeatmapModal(false);
-                  setExportNotice('365-Day Annual Heatmap history cleared.');
-                  setTimeout(() => setExportNotice(null), 3500);
-                }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700 shadow-sm"
-              >
-                Clear Heatmap
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Confirm Reset Progress to Level 1 Modal */}
-      {confirmResetLevelModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <RotateCcw className="w-4 h-4 text-amber-500" />
-              Reset to Level 1 (0 XP)?
-            </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              This will reset your warrior rank to <strong className="text-amber-500 font-semibold">Level 1 (Novice, 0 XP, 0 streak)</strong> so you can progress from the start like a new user. Your daily tasks and habits will NOT be deleted.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                onClick={() => setConfirmResetLevelModal(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  if (onResetProfileToLevel1) onResetProfileToLevel1();
-                  setConfirmResetLevelModal(false);
-                  setExportNotice('Account reset to Level 1 (0 XP, Novice rank) successfully.');
-                  setTimeout(() => setExportNotice(null), 4000);
-                }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 shadow-sm"
-              >
-                Reset to Level 1
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Confirm Blank Modal */}
       {confirmBlankModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
-            <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Trash2 className="w-4 h-4 text-red-500" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+            <h4 className="font-display text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <Trash2 className="w-4 h-4 text-rose-500" />
               Confirm Reset to Blank Slate?
             </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-[var(--text-secondary)]">
               This will clear all daily task schedules, habit records, and ratings so you can start clean.
             </p>
-
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={alsoResetLevelInBlank}
-                onChange={(e) => setAlsoResetLevelInBlank(e.target.checked)}
-                className="mt-0.5 rounded border-slate-300 text-red-600 focus:ring-red-500"
-              />
-              <span className="text-xs text-slate-700 dark:text-slate-300">
-                <strong className="block font-semibold">Also reset account rank to Level 1 (0 XP, Novice)</strong>
-                Uncheck to keep your current XP and level.
-              </span>
-            </label>
 
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 onClick={() => setConfirmBlankModal(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-inset)]"
               >
                 Cancel
               </button>
               <button
                 onClick={() => {
-                  onResetToBlank(alsoResetLevelInBlank);
+                  onResetToBlank();
                   setConfirmBlankModal(false);
-                  setExportNotice(
-                    alsoResetLevelInBlank
-                      ? 'Reset to blank slate completed with Level 1 (0 XP) fresh start.'
-                      : 'Reset to blank slate completed.'
-                  );
+                  setExportNotice('Reset to blank slate completed.');
                   setTimeout(() => setExportNotice(null), 4000);
                 }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700 shadow-sm"
+                className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700"
               >
                 Yes, Reset Data
               </button>
@@ -1451,28 +1179,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* Confirm Delete Account Modal */}
       {confirmDeleteAccountModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#0b1329] border border-rose-300 dark:border-rose-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
-            <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
-              <div className="p-2.5 rounded-xl bg-rose-100 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+          <div className="bg-[var(--bg-surface)] border border-rose-500/40 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+            <div className="flex items-center gap-3 text-rose-500">
+              <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-base font-bold text-slate-900 dark:text-white">
+                <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
                   Permanently Delete Account?
                 </h4>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[var(--text-muted)]">
                   Irreversible account & workspace erasure
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              This action will permanently delete your user profile <strong>({currentUser?.name})</strong> and wipe all stored habits, daily schedules, and XP logs from this browser.
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              This action will permanently delete your user profile <strong>({currentUser?.name})</strong> and wipe all stored habits and daily schedules from this browser.
             </p>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--text-secondary)]">
                 Type <span className="font-mono text-rose-500 font-bold">DELETE</span> to confirm:
               </label>
               <input
@@ -1480,7 +1208,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 value={deleteAccountInput}
                 onChange={(e) => setDeleteAccountInput(e.target.value)}
                 placeholder="DELETE"
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500 text-slate-900 dark:text-white font-mono"
+                className="w-full px-3 py-2 text-xs rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] focus:outline-hidden focus:border-rose-500 text-[var(--text-primary)] font-mono"
               />
             </div>
 
@@ -1490,7 +1218,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   setConfirmDeleteAccountModal(false);
                   setDeleteAccountInput('');
                 }}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-inset)]"
               >
                 Cancel
               </button>
@@ -1502,7 +1230,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     onDeleteAccount();
                   }
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:pointer-events-none text-white shadow-md shadow-rose-600/20"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:pointer-events-none text-white"
               >
                 Permanently Delete Account
               </button>
@@ -1511,38 +1239,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       )}
 
-      {/* Confirm Restore Defaults Modal */}
-      {confirmDefaultsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h4 className="text-base font-bold text-slate-900 dark:text-white">
-              Restore Sample Discipline Template?
-            </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              This will load the curated Deep Work, DSA Practice, Workout, and Reading habits alongside structured daily time blocks.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                onClick={() => setConfirmDefaultsModal(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  onResetToDefaults();
-                  setConfirmDefaultsModal(false);
-                  setExportNotice('Sample routine template restored.');
-                  setTimeout(() => setExportNotice(null), 3500);
-                }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-500 to-indigo-600 text-white hover:opacity-90 shadow-sm"
-              >
-                Restore Template
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

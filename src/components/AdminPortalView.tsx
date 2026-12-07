@@ -67,14 +67,14 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
   if (!isAdmin) {
     return (
-      <div className="p-8 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-center space-y-4 max-w-xl mx-auto my-12">
-        <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 mx-auto flex items-center justify-center">
+      <div className="p-8 rounded-3xl bg-rose-500/10 border border-rose-500/25 text-center space-y-4 max-w-xl mx-auto my-12">
+        <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-500 mx-auto flex items-center justify-center">
           <Lock className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+        <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
           Access Restricted: Admin Authority Required
         </h2>
-        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
           The User Directory and Account Governance system is strictly confidential and reserved for the Root Administrator (<strong>akashst1001@gmail.com</strong>).
         </p>
       </div>
@@ -191,47 +191,49 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       {/* Top Banner with Total Accounts Count for Admin Only */}
-      <div className="p-6 rounded-2xl bg-gradient-to-r from-amber-500/10 via-cyan-500/10 to-indigo-500/10 border border-amber-500/30 dark:border-amber-500/20 backdrop-blur-md relative overflow-hidden">
+      <div className={`p-6 rounded-3xl bg-[var(--bg-surface)] border relative overflow-hidden ${
+        highContrast ? 'border-[var(--border-strong)]' : 'border-[var(--border-hairline)]'
+      }`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-amber-500/20 text-amber-500 border border-amber-500/30">
+              <span className="p-1.5 rounded-lg bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/25">
                 <Crown className="w-4 h-4" />
               </span>
-              <span className="text-[11px] font-bold tracking-widest uppercase text-amber-600 dark:text-amber-400">
+              <span className="text-[11px] font-semibold tracking-widest uppercase text-[var(--accent-amber)]">
                 Root Administrator Command Center
               </span>
             </div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h1 className="font-display text-2xl font-semibold text-[var(--text-primary)] tracking-tight">
               User Accounts & Registry Management
             </h1>
-            <p className="text-xs text-slate-600 dark:text-slate-400 max-w-2xl">
-              Privileged view for <strong>Akash Sharma</strong>. You have exclusive authority to inspect registered accounts, view total counts, and securely delete user records & isolated workspaces.
+            <p className="text-xs text-[var(--text-secondary)] max-w-2xl">
+              Privileged view for <strong>Akash Sharma</strong>. Inspect registered accounts, view total counts, and manage user records & isolated workspaces.
             </p>
           </div>
 
           {/* Metric Counter Card */}
           <div className="flex items-center gap-3">
-            <div className="px-5 py-3.5 rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-md flex items-center gap-3">
-              <div className="p-3 rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
-                <Users className="w-6 h-6" />
+            <div className="px-5 py-3.5 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
+                <Users className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="text-[10px] uppercase font-semibold tracking-wider text-[var(--text-muted)]">
                   Total Registered Accounts
                 </p>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-2xl font-black font-mono text-cyan-600 dark:text-cyan-400">
+                  <span className="text-2xl font-bold font-mono tabular-nums text-[var(--accent-primary)]">
                     {accounts.length}
                   </span>
-                  <span className="text-[11px] font-semibold text-emerald-500">Live Active</span>
+                  <span className="text-[11px] font-semibold text-[var(--accent-primary)]">Live Active</span>
                 </div>
               </div>
             </div>
 
             <button
               onClick={() => setShowCreateModal(true)}
-              className="px-4 py-3.5 rounded-2xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-600 hover:to-indigo-700 text-white shadow-lg shadow-cyan-500/20 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="px-4 py-3.5 rounded-2xl text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] flex items-center gap-2 transition-all"
             >
               <UserPlus className="w-4 h-4" />
               <span>Add User</span>
@@ -242,26 +244,28 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
       {/* Notification Toast */}
       {noticeMessage && (
-        <div className={`p-4 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-md ${
+        <div className={`p-4 rounded-2xl text-xs font-semibold flex items-center gap-2 transition-all ${
           noticeMessage.type === 'success'
-            ? 'bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300'
-            : 'bg-rose-50 dark:bg-rose-950/70 border border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-300'
+            ? 'bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/25 text-[var(--accent-primary)]'
+            : 'bg-rose-500/10 border border-rose-500/25 text-rose-500'
         }`}>
-          {noticeMessage.type === 'success' ? <Check className="w-4 h-4 text-emerald-500 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />}
+          {noticeMessage.type === 'success' ? <Check className="w-4 h-4 text-[var(--accent-primary)] shrink-0" /> : <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />}
           <span>{noticeMessage.text}</span>
         </div>
       )}
 
       {/* Search & Filtering Bar */}
-      <div className="p-4 rounded-2xl bg-white/85 dark:bg-[#0b1329]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
+      <div className={`p-4 rounded-2xl bg-[var(--bg-surface)] border flex flex-col sm:flex-row items-center justify-between gap-3 ${
+        highContrast ? 'border-[var(--border-strong)]' : 'border-[var(--border-hairline)]'
+      }`}>
         <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by User ID, Name, Email, or Username..."
-            className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-slate-900 dark:text-white"
+            className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] focus:outline-hidden focus:border-[var(--accent-primary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
           />
         </div>
 
@@ -269,7 +273,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
           <select
             value={selectedArchetypeFilter}
             onChange={(e) => setSelectedArchetypeFilter(e.target.value)}
-            className="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="px-3 py-2 text-xs font-semibold rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-secondary)] focus:outline-hidden focus:border-[var(--accent-primary)]"
           >
             <option value="all">All Focus Archetypes</option>
             {ACCOUNT_TYPES.map(t => (
@@ -289,10 +293,10 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
           return (
             <div 
               key={acc.id}
-              className={`p-5 rounded-2xl backdrop-blur-md border transition-all relative group flex flex-col justify-between gap-4 ${
+              className={`p-5 rounded-2xl border transition-all relative group flex flex-col justify-between gap-4 ${
                 isSelf 
-                  ? 'bg-amber-500/[0.04] dark:bg-amber-500/[0.03] border-amber-500/40 shadow-sm' 
-                  : 'bg-white/85 dark:bg-[#0b1329]/80 border-slate-200/80 dark:border-slate-800/80 hover:border-cyan-500/40 shadow-xs'
+                  ? 'bg-[var(--accent-amber-soft)]/35 border-[var(--accent-amber)]/40' 
+                  : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
               }`}
             >
               {/* Account Header */}
@@ -302,62 +306,62 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                     <img 
                       src={acc.avatar} 
                       alt={acc.name} 
-                      className="w-11 h-11 rounded-xl object-cover border border-slate-300 dark:border-slate-700 shadow-xs" 
+                      className="w-11 h-11 rounded-xl object-cover border border-[var(--border-hairline)]" 
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 text-white font-black text-sm flex items-center justify-center shadow-xs">
+                    <div className="w-11 h-11 rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] font-display font-semibold text-base flex items-center justify-center">
                       {acc.name[0]}
                     </div>
                   )}
 
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                         {acc.name}
                       </h3>
                       {isAccAdmin ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 uppercase">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/25 uppercase">
                           <Crown className="w-3 h-3" /> Admin
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 uppercase">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-inset)] text-[var(--text-secondary)] border border-[var(--border-hairline)] uppercase">
                           User
                         </span>
                       )}
                       {isSelf && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
                           You
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                    <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5">
                       {acc.email}
                     </p>
                   </div>
                 </div>
 
-                <span className="text-xs px-2.5 py-1 rounded-lg bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-200 dark:border-cyan-800 text-cyan-700 dark:text-cyan-300 font-semibold capitalize">
+                <span className="text-xs px-2.5 py-1 rounded-lg bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/20 text-[var(--accent-primary)] font-semibold capitalize">
                   {acc.accountType || 'general'}
                 </span>
               </div>
 
               {/* Account Metadata Details */}
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800">
+              <div className="grid grid-cols-2 gap-2.5 text-xs font-mono tabular-nums bg-[var(--bg-inset)] p-3 rounded-xl border border-[var(--border-hairline)]">
                 <div>
-                  <span className="text-[10px] text-slate-400 block font-sans uppercase font-bold">Unique ID</span>
-                  <span className="text-cyan-600 dark:text-cyan-400 truncate block font-medium" title={acc.id}>
+                  <span className="text-[10px] text-[var(--text-muted)] block font-sans uppercase font-semibold">Unique ID</span>
+                  <span className="text-[var(--accent-primary)] truncate block font-medium" title={acc.id}>
                     {acc.id}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 block font-sans uppercase font-bold">Password</span>
-                  <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] text-[var(--text-muted)] block font-sans uppercase font-semibold">Password</span>
+                  <div className="flex items-center gap-1.5 text-[var(--text-primary)]">
                     <span>{isPassShown ? (acc.password || 'password123') : '••••••••'}</span>
                     <button
                       type="button"
                       onClick={() => togglePasswordVisibility(acc.id)}
-                      className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                      className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       title={isPassShown ? 'Hide password' : 'View password'}
                     >
                       {isPassShown ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
@@ -365,22 +369,22 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                   </div>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 block font-sans uppercase font-bold">Progress</span>
-                  <span className="text-amber-500 font-semibold">
-                    Lvl {acc.level || 1} • {acc.xp || 0} XP
+                  <span className="text-[10px] text-[var(--text-muted)] block font-sans uppercase font-semibold">Deep Work</span>
+                  <span className="text-[var(--accent-primary)] font-semibold">
+                    {((acc.totalFocusMinutes || 0) / 60).toFixed(1)} hrs
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 block font-sans uppercase font-bold">Active Streak</span>
-                  <span className="text-orange-500 font-semibold">
+                  <span className="text-[10px] text-[var(--text-muted)] block font-sans uppercase font-semibold">Active Streak</span>
+                  <span className="text-[var(--accent-amber)] font-semibold">
                     {acc.currentStreak} Days
                   </span>
                 </div>
               </div>
 
               {/* Action Bar */}
-              <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-800">
-                <span className="text-[11px] text-slate-400">
+              <div className="flex items-center justify-between pt-2 border-t border-[var(--border-hairline)]">
+                <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
                   Joined: {acc.joinedDate}
                 </span>
 
@@ -392,7 +396,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                       setAccountToReset(acc);
                       setAdminResetPass('');
                     }}
-                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 transition-colors flex items-center gap-1"
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/25 hover:opacity-90 transition-all flex items-center gap-1"
                     title="Change or reset password for this user"
                   >
                     <KeyRound className="w-3 h-3" />
@@ -406,7 +410,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                         playHapticClick('crisp');
                         handleUserSwitch(acc);
                       }}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-inset)] hover:border-[var(--border-strong)] border border-[var(--border-hairline)] text-[var(--text-primary)] transition-colors flex items-center gap-1"
                     >
                       <span>Switch Session</span>
                       <ArrowRight className="w-3 h-3" />
@@ -422,7 +426,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                         setAccountToDelete(acc);
                         setConfirmInput('');
                       }}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 transition-colors flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/25 transition-colors flex items-center gap-1"
                       title="Permanently delete user account and wipe isolated data"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -438,33 +442,33 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
       {/* Delete Confirmation Modal */}
       {accountToDelete && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#0b1329] border border-rose-300 dark:border-rose-800/80 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
-              <div className="p-3 rounded-xl bg-rose-100 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800">
-                <AlertTriangle className="w-6 h-6" />
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md p-6 rounded-3xl bg-[var(--bg-surface)] border border-rose-500/40 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center gap-3 text-rose-500">
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25">
+                <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">
                   Delete User Account
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[var(--text-muted)]">
                   Permanent data erasure action
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Are you sure you want to permanently delete user <strong>"{accountToDelete.name}"</strong> ({accountToDelete.email})? This will immediately purge their isolated habit history, scheduled tasks, and level progress.
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Are you sure you want to permanently delete user <strong>"{accountToDelete.name}"</strong> ({accountToDelete.email})? This will immediately purge their isolated habit history and scheduled tasks.
             </p>
 
-            <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/60 text-xs font-mono text-slate-700 dark:text-slate-300 space-y-1">
-              <p>User ID: <span className="text-cyan-600 dark:text-cyan-400">{accountToDelete.id}</span></p>
+            <div className="p-3 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs font-mono text-[var(--text-secondary)] space-y-1">
+              <p>User ID: <span className="text-[var(--accent-primary)]">{accountToDelete.id}</span></p>
               <p>Archetype: <span className="capitalize">{accountToDelete.accountType || 'general'}</span></p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--text-secondary)]">
                 Type <span className="font-mono text-rose-500 font-bold">DELETE</span> to confirm:
               </label>
               <input
@@ -472,7 +476,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 value={confirmInput}
                 onChange={(e) => setConfirmInput(e.target.value)}
                 placeholder="DELETE"
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500 text-slate-900 dark:text-white font-mono"
+                className="w-full px-3 py-2 text-xs rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] focus:outline-hidden focus:border-rose-500 text-[var(--text-primary)] font-mono"
               />
             </div>
 
@@ -483,7 +487,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                   setAccountToDelete(null);
                   setConfirmInput('');
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
               >
                 Cancel
               </button>
@@ -491,7 +495,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 type="button"
                 disabled={confirmInput !== 'DELETE'}
                 onClick={handleDeleteConfirm}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:pointer-events-none text-white shadow-md shadow-rose-600/20 transition-all flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:pointer-events-none text-white transition-all flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Confirm Permanent Deletion</span>
@@ -503,73 +507,73 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
       {/* Admin Add User Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleCreateFromAdmin} className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#0b1329] border border-cyan-300 dark:border-cyan-800/80 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={handleCreateFromAdmin} className="w-full max-w-md p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="p-2.5 rounded-xl bg-cyan-100 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-400">
+                <div className="p-2.5 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
                   <UserPlus className="w-5 h-5" />
                 </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">
                   Create User from Admin
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 ✕
               </button>
             </div>
 
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--text-muted)]">
               New user will receive a clean slate workspace where they define their habits from scratch.
             </p>
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Full Name</label>
+                <label className="text-xs font-semibold text-[var(--text-secondary)]">Full Name</label>
                 <input
                   type="text"
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="e.g. Jordan Lee"
-                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 text-slate-900 dark:text-white"
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] focus:outline-hidden focus:border-[var(--accent-primary)] text-[var(--text-primary)]"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Email or Unique ID</label>
+                <label className="text-xs font-semibold text-[var(--text-secondary)]">Email or Unique ID</label>
                 <input
                   type="text"
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder="e.g. jordan.lee@example.com"
-                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 text-slate-900 dark:text-white"
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] focus:outline-hidden focus:border-[var(--accent-primary)] text-[var(--text-primary)] font-mono"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Password</label>
+                <label className="text-xs font-semibold text-[var(--text-secondary)]">Password</label>
                 <input
                   type="password"
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 text-slate-900 dark:text-white"
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] focus:outline-hidden focus:border-[var(--accent-primary)] text-[var(--text-primary)] font-mono"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Focus Archetype</label>
+                <label className="text-xs font-semibold text-[var(--text-secondary)]">Focus Archetype</label>
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value as any)}
-                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 text-slate-900 dark:text-white font-semibold"
+                  className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] focus:outline-hidden focus:border-[var(--accent-primary)] text-[var(--text-primary)] font-semibold"
                 >
                   {ACCOUNT_TYPES.map(t => (
                     <option key={t.type} value={t.type}>{t.icon} {t.title}</option>
@@ -582,13 +586,13 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-700 text-white shadow-md"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)]"
               >
                 Create User
               </button>
@@ -599,21 +603,21 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
       {/* Admin Reset Password Modal */}
       {accountToReset && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
           <form 
             onSubmit={handleAdminResetPassword}
-            className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#0b1329] border border-amber-300 dark:border-amber-800/80 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-200"
+            className="w-full max-w-md p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--accent-amber)]/40 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-200"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <div className="p-2 rounded-xl bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]">
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                     Reset User Password
                   </h3>
-                  <p className="text-xs text-slate-400 font-mono">
+                  <p className="text-xs text-[var(--text-muted)] font-mono">
                     {accountToReset.name} ({accountToReset.email})
                   </p>
                 </div>
@@ -621,18 +625,18 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
               <button
                 type="button"
                 onClick={() => setAccountToReset(null)}
-                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 ✕
               </button>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               As Administrator, you can set a new direct password for this account. The user will immediately be able to log in with this new password.
             </p>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--text-secondary)]">
                 New Password
               </label>
               <input
@@ -642,7 +646,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 value={adminResetPass}
                 onChange={(e) => setAdminResetPass(e.target.value)}
                 placeholder="Enter new password (min 4 characters)..."
-                className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-amber-500 text-slate-900 dark:text-white font-mono"
+                className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] focus:outline-hidden focus:border-[var(--accent-amber)] text-[var(--text-primary)] font-mono"
               />
             </div>
 
@@ -650,13 +654,13 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
               <button
                 type="button"
                 onClick={() => setAccountToReset(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-md flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent-amber)] hover:opacity-90 text-[var(--accent-primary-fg)] flex items-center gap-1.5"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>Save New Password</span>

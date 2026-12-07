@@ -186,77 +186,84 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#060a14] text-slate-100 flex flex-col justify-between relative overflow-hidden font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
-      {/* Background Animated Gradient Mesh */}
+    <div className="min-h-screen w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col justify-between relative overflow-hidden font-sans selection:bg-[var(--accent-primary-soft)] selection:text-[var(--accent-primary)]">
+      {/* Subtle Editorial Atmospheric Layer */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-cyan-600/10 blur-[130px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-indigo-600/10 blur-[140px]" />
-        <div className="absolute top-[35%] right-[20%] w-[35vw] h-[35vw] rounded-full bg-emerald-600/5 blur-[120px]" />
-        <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:28px_28px] opacity-25" />
+        <div
+          className="absolute inset-0 opacity-30"
+          style={{
+            backgroundImage: 'radial-gradient(var(--border-hairline) 1px, transparent 1px)',
+            backgroundSize: '28px 28px',
+          }}
+        />
+        <div
+          className="absolute top-0 left-1/2 -translate-x-1/2 w-[70vw] h-[40vh] rounded-full opacity-[0.06]"
+          style={{ background: 'radial-gradient(circle, var(--accent-primary), transparent 70%)' }}
+        />
       </div>
 
       {/* Top Navbar */}
       <header className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 py-5 flex items-center justify-between">
         {/* Brand */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-sky-500 flex items-center justify-center text-white shadow-lg shadow-cyan-500/30">
-            <Compass className="w-5 h-5 stroke-[2.5]" />
+          <div className="w-10 h-10 rounded-2xl bg-[var(--accent-primary)] flex items-center justify-center text-[var(--accent-primary-fg)] shadow-sm">
+            <Compass className="w-5 h-5 stroke-[2.2]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-extrabold text-base tracking-tight text-white font-mono">
-                ZENITH
+              <span className="font-display font-semibold text-lg tracking-tight text-[var(--text-primary)]">
+                Zenith
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-400/30 uppercase tracking-wider">
-                Protocol v2.4
+              <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-inset)] text-[var(--text-secondary)] border border-[var(--border-hairline)] uppercase tracking-wider">
+                v2.4
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[var(--text-muted)]">
               Discipline Routine, Habits Matrix & Focus Engine
             </p>
           </div>
         </div>
 
         {/* Live Network Clock Badge */}
-        <div className="hidden sm:flex items-center gap-3 bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-2xl px-3.5 py-1.5 shadow-lg">
+        <div className="hidden sm:flex items-center gap-3 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-2xl px-3.5 py-1.5 shadow-sm">
           <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-60"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent-primary)]"></span>
           </span>
           <div className="flex flex-col">
-            <span className="font-mono text-xs font-bold text-white tracking-tight">
+            <span className="font-mono tabular-nums text-xs font-semibold text-[var(--text-primary)] tracking-tight">
               {liveTime.time12Str}
             </span>
-            <span className="text-[9px] text-slate-400 font-medium">
+            <span className="text-[9px] text-[var(--text-muted)] font-medium">
               {liveTime.timezoneLabel}
             </span>
           </div>
-          <div className="pl-2 border-l border-slate-800 text-[10px] text-emerald-400 font-mono flex items-center gap-1">
-            <Radio className="w-3 h-3 animate-pulse" />
-            <span>NTP Live</span>
+          <div className="pl-2.5 border-l border-[var(--border-hairline)] text-[10px] text-[var(--accent-primary)] font-mono flex items-center gap-1">
+            <Radio className="w-3 h-3" />
+            <span>Live</span>
           </div>
         </div>
       </header>
 
       {/* Main Authentication Container */}
       <main className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col items-center justify-center">
-        <div className="w-full max-w-2xl bg-[#0b1329]/90 backdrop-blur-2xl border border-slate-800/90 rounded-3xl p-6 sm:p-9 shadow-2xl shadow-cyan-950/40">
+        <div className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-3xl p-6 sm:p-10 shadow-xl">
           
           {/* Header Description */}
-          <div className="text-center space-y-1.5 mb-6">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Dedicated User Isolation & High Security</span>
+          <div className="text-center space-y-2 mb-7">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/20 text-[var(--accent-primary)] text-xs font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Dedicated User Isolation</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
               {activeTab === 'signin' && 'Sign In to Your Workspace'}
               {activeTab === 'signup' && 'Create Your Personal Account'}
               {activeTab === 'reset' && 'Reset Account Password'}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
               {activeTab === 'signin' && 'Enter your unique ID, email, or username to restore your personalized routine and habits.'}
-              {activeTab === 'signup' && 'A pristine, blank workspace will be generated so you can define your custom habits from scratch.'}
-              {activeTab === 'reset' && 'Forgot or need to change your password? Enter your user ID or email to set a new password.'}
+              {activeTab === 'signup' && 'A clean-slate workspace will be generated so you can define your custom habits from scratch.'}
+              {activeTab === 'reset' && 'Need to update your password? Enter your user ID or email to set a new password.'}
             </p>
           </div>
 
@@ -266,7 +273,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               type="button"
               onClick={handleGoogleSignIn}
               disabled={isLoading}
-              className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs shadow-lg transition-all flex items-center justify-center gap-3 border border-slate-200 cursor-pointer disabled:opacity-50"
+              className="w-full py-3 px-4 rounded-2xl bg-[var(--bg-inset)] hover:bg-[var(--bg-canvas)] text-[var(--text-primary)] font-semibold text-xs transition-all flex items-center justify-center gap-3 border border-[var(--border-strong)] cursor-pointer disabled:opacity-50"
             >
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                 <path
@@ -290,16 +297,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </button>
 
             <div className="flex items-center gap-3">
-              <div className="h-px bg-slate-800 flex-1" />
-              <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 font-mono">
+              <div className="h-px bg-[var(--border-hairline)] flex-1" />
+              <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)] font-mono">
                 or use isolated credentials
               </span>
-              <div className="h-px bg-slate-800 flex-1" />
+              <div className="h-px bg-[var(--border-hairline)] flex-1" />
             </div>
           </div>
 
-          {/* Tab Navigation Pill */}
-          <div className="flex p-1 mb-6 bg-slate-900/90 rounded-2xl border border-slate-800 shadow-inner">
+          {/* Tab Navigation */}
+          <div className="flex p-1 mb-6 bg-[var(--bg-inset)] rounded-2xl border border-[var(--border-hairline)]">
             <button
               type="button"
               onClick={() => {
@@ -308,10 +315,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 setErrorMsg(null);
                 setSuccessMsg(null);
               }}
-              className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${
+              className={`flex-1 py-2.5 text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-2 ${
                 activeTab === 'signin'
-                  ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-md shadow-cyan-500/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-sm'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               <User className="w-3.5 h-3.5" />
@@ -326,10 +333,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 setErrorMsg(null);
                 setSuccessMsg(null);
               }}
-              className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${
+              className={`flex-1 py-2.5 text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-2 ${
                 activeTab === 'signup'
-                  ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-md shadow-cyan-500/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-sm'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               <PlusCircle className="w-3.5 h-3.5" />
@@ -347,10 +354,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   setResetIdentifier(loginIdentifier);
                 }
               }}
-              className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${
+              className={`flex-1 py-2.5 text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-2 ${
                 activeTab === 'reset'
-                  ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                  ? 'bg-[var(--accent-amber)] text-[var(--accent-primary-fg)] shadow-sm'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               <KeyRound className="w-3.5 h-3.5" />
@@ -365,9 +372,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
-                className="mb-5 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 font-medium flex items-center gap-2.5"
+                className="mb-5 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-500 dark:text-rose-300 font-medium flex items-center gap-2.5"
               >
-                <div className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+                <div className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
                 <span>{errorMsg}</span>
               </motion.div>
             )}
@@ -377,9 +384,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
-                className="mb-5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 font-medium flex items-center gap-2.5"
+                className="mb-5 p-3.5 rounded-2xl bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/25 text-xs text-[var(--accent-primary)] font-medium flex items-center gap-2.5"
               >
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
                 <span>{successMsg}</span>
               </motion.div>
             )}
@@ -391,17 +398,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           {activeTab === 'signin' && (
             <form onSubmit={handleSignIn} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                   Unique User ID / Email Address / Username
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                   <input
                     type="text"
                     placeholder="e.g. akashst1001@gmail.com or username"
                     value={loginIdentifier}
                     onChange={(e) => setLoginIdentifier(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-900/80 border border-slate-800 rounded-2xl text-xs text-white placeholder:text-slate-500 focus:outline-hidden focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 font-mono transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-2xl text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:border-[var(--accent-primary)] font-mono transition-colors"
                     required
                   />
                 </div>
@@ -409,7 +416,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-slate-300">
+                  <label className="text-xs font-semibold text-[var(--text-secondary)]">
                     Password
                   </label>
                   <button
@@ -419,25 +426,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       setResetIdentifier(loginIdentifier);
                       setActiveTab('reset');
                     }}
-                    className="text-[11px] text-cyan-400 hover:text-cyan-300 hover:underline font-medium"
+                    className="text-[11px] text-[var(--accent-primary)] hover:underline font-medium"
                   >
                     Forgot Password?
                   </button>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                   <input
                     type={showLoginPassword ? 'text' : 'password'}
                     placeholder="Enter your password..."
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    className="w-full pl-10 pr-10 py-2.5 bg-slate-900/80 border border-slate-800 rounded-2xl text-xs text-white placeholder:text-slate-500 focus:outline-hidden focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 font-mono transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-2xl text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:border-[var(--accent-primary)] font-mono transition-colors"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword(!showLoginPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   >
                     {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -447,10 +454,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 px-4 rounded-2xl font-bold text-xs bg-gradient-to-r from-cyan-500 via-indigo-600 to-sky-500 hover:from-cyan-400 hover:to-indigo-500 text-white shadow-lg shadow-cyan-500/25 transition-all flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+                className="w-full py-3 px-4 rounded-2xl font-semibold text-xs bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {isLoading ? (
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-[var(--accent-primary-fg)]/30 border-t-[var(--accent-primary-fg)] rounded-full animate-spin" />
                 ) : (
                   <>
                     <span>Unlock Isolated Workspace</span>
@@ -460,12 +467,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </button>
 
               <div className="pt-2 text-center">
-                <p className="text-[11px] text-slate-500">
-                  New to Zenith Protocol?{' '}
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  New to Zenith?{' '}
                   <button
                     type="button"
                     onClick={() => setActiveTab('signup')}
-                    className="text-cyan-400 hover:underline font-semibold"
+                    className="text-[var(--accent-primary)] hover:underline font-semibold"
                   >
                     Create a free account
                   </button>
@@ -481,34 +488,34 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <form onSubmit={handleSignUp} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                     Full Name
                   </label>
                   <div className="relative">
-                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                     <input
                       type="text"
                       placeholder="e.g. Maya Lin"
                       value={signupName}
                       onChange={(e) => setSignupName(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-900/80 border border-slate-800 rounded-2xl text-xs text-white placeholder:text-slate-500 focus:outline-hidden focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                      className="w-full pl-10 pr-4 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-2xl text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:border-[var(--accent-primary)] transition-colors"
                       required
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                     Unique User ID or Email
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                     <input
                       type="text"
                       placeholder="e.g. maya@discipline.io or maya_dev"
                       value={signupEmailOrId}
                       onChange={(e) => setSignupEmailOrId(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-900/80 border border-slate-800 rounded-2xl text-xs text-white placeholder:text-slate-500 focus:outline-hidden focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 font-mono transition-all"
+                      className="w-full pl-10 pr-4 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-2xl text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:border-[var(--accent-primary)] font-mono transition-colors"
                       required
                     />
                   </div>
@@ -516,23 +523,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                   Password (min 4 characters)
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                   <input
                     type={showSignupPassword ? 'text' : 'password'}
                     placeholder="Create a secure password..."
                     value={signupPassword}
                     onChange={(e) => setSignupPassword(e.target.value)}
-                    className="w-full pl-10 pr-10 py-2.5 bg-slate-900/80 border border-slate-800 rounded-2xl text-xs text-white placeholder:text-slate-500 focus:outline-hidden focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 font-mono transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-2xl text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:border-[var(--accent-primary)] font-mono transition-colors"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowSignupPassword(!showSignupPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   >
                     {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -541,7 +548,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
               {/* Account Focus Domain Selection */}
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-2">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">
                   Select Your Account Focus Domain:
                 </label>
 
@@ -558,17 +565,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         }}
                         className={`p-3 rounded-2xl text-left border transition-all relative overflow-hidden ${
                           isSelected
-                            ? 'bg-gradient-to-br from-cyan-500/20 via-indigo-500/20 to-slate-900 border-cyan-400 shadow-md shadow-cyan-500/20 ring-1 ring-cyan-400'
-                            : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 hover:bg-slate-900'
+                            ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/40'
+                            : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-base">{type.icon}</span>
-                          <span className="text-xs font-bold text-white truncate">
+                          <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
                             {type.title}
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-400 line-clamp-2">
+                        <p className="text-[10px] text-[var(--text-muted)] line-clamp-2">
                           {type.description}
                         </p>
                       </button>
@@ -577,12 +584,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 </div>
 
                 {/* Clean Slate Habits Notice */}
-                <div className="mt-3 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2.5">
-                  <Sparkles className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <div className="text-xs text-emerald-300">
-                    <p className="font-semibold text-emerald-200">✨ Clean Slate Workspace</p>
-                    <p className="text-[11px] text-emerald-400/90 mt-0.5">
-                      Your account will start with zero pre-populated habits. You will have complete freedom to define and configure your habits from scratch!
+                <div className="mt-3 p-3.5 rounded-2xl bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/20 flex items-start gap-2.5">
+                  <Sparkles className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" />
+                  <div className="text-xs text-[var(--text-secondary)]">
+                    <p className="font-semibold text-[var(--text-primary)]">Clean Slate Workspace</p>
+                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      Your account starts with zero pre-populated habits so you can configure your practice from scratch.
                     </p>
                   </div>
                 </div>
@@ -591,10 +598,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 px-4 rounded-2xl font-bold text-xs bg-gradient-to-r from-emerald-500 via-teal-600 to-cyan-500 hover:from-emerald-400 hover:to-teal-500 text-white shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+                className="w-full py-3 px-4 rounded-2xl font-semibold text-xs bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {isLoading ? (
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-[var(--accent-primary-fg)]/30 border-t-[var(--accent-primary-fg)] rounded-full animate-spin" />
                 ) : (
                   <>
                     <span>Initialize Fresh Workspace</span>
@@ -611,45 +618,45 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           {activeTab === 'reset' && (
             <form onSubmit={handleResetPassword} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                   Your Registered User ID, Email, or Username
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                   <input
                     type="text"
                     placeholder="e.g. akashst1001@gmail.com or username"
                     value={resetIdentifier}
                     onChange={(e) => setResetIdentifier(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-900/80 border border-slate-800 rounded-2xl text-xs text-white placeholder:text-slate-500 focus:outline-hidden focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 font-mono transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-2xl text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:border-[var(--accent-amber)] font-mono transition-colors"
                     required
                   />
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[10px] text-[var(--text-muted)] mt-1">
                   Enter the email address or unique ID you used when creating your account.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                     New Password
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                     <input
                       type={showResetPassword ? 'text' : 'password'}
                       placeholder="Min 4 characters..."
                       value={resetNewPassword}
                       onChange={(e) => setResetNewPassword(e.target.value)}
-                      className="w-full pl-10 pr-10 py-2.5 bg-slate-900/80 border border-slate-800 rounded-2xl text-xs text-white placeholder:text-slate-500 focus:outline-hidden focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 font-mono transition-all"
+                      className="w-full pl-10 pr-10 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-2xl text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:border-[var(--accent-amber)] font-mono transition-colors"
                       required
                       minLength={4}
                     />
                     <button
                       type="button"
                       onClick={() => setShowResetPassword(!showResetPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     >
                       {showResetPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -657,17 +664,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                     Confirm New Password
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                     <input
                       type={showResetPassword ? 'text' : 'password'}
                       placeholder="Re-enter password..."
                       value={resetConfirmPassword}
                       onChange={(e) => setResetConfirmPassword(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-900/80 border border-slate-800 rounded-2xl text-xs text-white placeholder:text-slate-500 focus:outline-hidden focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 font-mono transition-all"
+                      className="w-full pl-10 pr-4 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-2xl text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:border-[var(--accent-amber)] font-mono transition-colors"
                       required
                       minLength={4}
                     />
@@ -678,10 +685,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 px-4 rounded-2xl font-bold text-xs bg-gradient-to-r from-amber-500 via-orange-600 to-amber-600 hover:from-amber-400 hover:to-orange-500 text-white shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+                className="w-full py-3 px-4 rounded-2xl font-semibold text-xs bg-[var(--accent-amber)] hover:opacity-90 text-[var(--accent-primary-fg)] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {isLoading ? (
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-[var(--accent-primary-fg)]/30 border-t-[var(--accent-primary-fg)] rounded-full animate-spin" />
                 ) : (
                   <>
                     <KeyRound className="w-4 h-4" />
@@ -694,7 +701,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('signin')}
-                  className="text-xs text-slate-400 hover:text-white transition-colors"
+                  className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                 >
                   ← Back to Sign In
                 </button>
@@ -705,13 +712,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 w-full max-w-7xl mx-auto px-4 py-4 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-slate-900">
+      <footer className="relative z-10 w-full max-w-7xl mx-auto px-4 py-4 text-center text-xs text-[var(--text-muted)] flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-[var(--border-hairline)]">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-cyan-400" />
+          <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)]" />
           <span>Local Storage Partitioning • Isolated User States</span>
         </div>
-        <span className="font-mono text-[11px] text-slate-400">
-          Zenith Protocol • High Performance Discipline & Habit System
+        <span className="font-mono text-[11px] text-[var(--text-muted)]">
+          Zenith • Quiet Discipline & Habit System
         </span>
       </footer>
     </div>

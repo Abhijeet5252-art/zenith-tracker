@@ -7,15 +7,12 @@ import {
   Sparkles, 
   CheckCircle2, 
   RefreshCw, 
-  Zap, 
   ChevronDown,
-  Calendar,
   AlertCircle
 } from 'lucide-react';
 import { 
   LiveTimeState, 
   SUPPORTED_TIMEZONES, 
-  TimeZoneOption, 
   getLiveTimeInTimezone, 
   syncNetworkTime 
 } from '../services/liveTimeService';
@@ -33,7 +30,6 @@ export const LiveClockBadge: React.FC<LiveClockBadgeProps> = ({
   timezoneId,
   onTimezoneChange,
   onMidnightRollover,
-  currentAppDate,
   onDateChange,
 }) => {
   const [liveTime, setLiveTime] = useState<LiveTimeState>(() => getLiveTimeInTimezone(timezoneId));
@@ -42,14 +38,12 @@ export const LiveClockBadge: React.FC<LiveClockBadgeProps> = ({
   const [rolloverNotice, setRolloverNotice] = useState<string | null>(null);
   const [lastRolledOverDate, setLastRolledOverDate] = useState<string>('');
 
-  // Initial NTP sync with time.windows.com
   useEffect(() => {
     syncNetworkTime().then(() => {
       setLiveTime(getLiveTimeInTimezone(timezoneId));
     });
   }, [timezoneId]);
 
-  // High precision real-time 1000ms loop
   useEffect(() => {
     let lastDateObserved = liveTime.dateStr;
 
@@ -57,14 +51,12 @@ export const LiveClockBadge: React.FC<LiveClockBadgeProps> = ({
       const updated = getLiveTimeInTimezone(timezoneId);
       setLiveTime(updated);
 
-      // Detect midnight rollover or date change in this timezone
       if (updated.dateStr !== lastDateObserved) {
         lastDateObserved = updated.dateStr;
 
         if (lastRolledOverDate !== updated.dateStr) {
           setLastRolledOverDate(updated.dateStr);
           
-          // Trigger midnight rollover callbacks
           if (onMidnightRollover) {
             onMidnightRollover(updated.dateStr, updated.monthStr);
           }
@@ -72,7 +64,6 @@ export const LiveClockBadge: React.FC<LiveClockBadgeProps> = ({
             onDateChange(updated.dateStr);
           }
 
-          // Show live notification banner
           setRolloverNotice(`Midnight 00:00 Reached: Auto-advanced date to ${updated.dayOfWeekName}, ${updated.dateStr}`);
           setTimeout(() => setRolloverNotice(null), 8000);
         }
@@ -80,7 +71,7 @@ export const LiveClockBadge: React.FC<LiveClockBadgeProps> = ({
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [timezoneId, lastRolledOverDate, onMidnightRollover, onDateChange]);
+  }, [timezoneId, lastRolledOverDate, onMidnightRollover, onDateChange, liveTime.dateStr]);
 
   const handleManualNtpSync = async () => {
     playHapticClick('thock');
@@ -95,50 +86,40 @@ export const LiveClockBadge: React.FC<LiveClockBadgeProps> = ({
   return (
     <div className="relative">
       {/* Live Badge Trigger */}
-      <div className="flex items-center gap-1.5 p-1 bg-white/90 dark:bg-[#0b1329]/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 rounded-2xl shadow-xs">
-        {/* Pulsing Live Radar Indicator */}
+      <div className="flex items-center gap-1 p-1 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl">
         <button
           onClick={() => {
             playHapticClick('crisp');
             setIsDropdownOpen(!isDropdownOpen);
           }}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-all text-left group"
+          className="flex items-center gap-2 px-2.5 py-1 rounded-lg hover:bg-[var(--bg-inset)] transition-colors duration-200 text-left"
           title="Click to view Live NTP Network Time & Timezone Switcher"
         >
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+          <span className="relative flex h-2 w-2 shrink-0">
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent-primary)]"></span>
           </span>
 
-          <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="font-mono text-xs font-bold text-slate-900 dark:text-white tracking-tight">
-                {liveTime.time12Str}
-              </span>
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest px-1.5 py-0.2 rounded-sm bg-emerald-500/10 border border-emerald-500/20">
-                LIVE
-              </span>
-            </div>
-            <span className="text-[9px] text-slate-500 dark:text-slate-400 font-medium truncate max-w-[130px]">
-              {activeTz.city} ({activeTz.utcOffsetStr})
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)] whitespace-nowrap">
+              {liveTime.time12Str}
+            </span>
+            <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap hidden sm:inline">
+              {activeTz.city}
             </span>
           </div>
 
-          <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
         </button>
 
-        {/* Quick NTP Sync Action */}
-        <motion.button
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
+        <button
           onClick={handleManualNtpSync}
-          className={`p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-cyan-500 dark:hover:text-cyan-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-all ${
-            isSyncingNtp ? 'animate-spin text-cyan-500' : ''
+          className={`p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-[var(--bg-inset)] transition-colors duration-200 ${
+            isSyncingNtp ? 'animate-spin text-[var(--accent-primary)]' : ''
           }`}
-          title="Sync with time.windows.com NTP Network Time Standard"
+          title="Sync with NTP Network Time Standard"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-        </motion.button>
+        </button>
       </div>
 
       {/* Floating Midnight Rollover Notification Alert */}
@@ -148,22 +129,22 @@ export const LiveClockBadge: React.FC<LiveClockBadgeProps> = ({
             initial={{ opacity: 0, y: -8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 p-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white shadow-2xl border border-white/20 flex items-center gap-3 min-w-[320px] max-w-md backdrop-blur-md"
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 p-4 rounded-2xl bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xl border border-[var(--border-strong)] flex items-center gap-3 min-w-[320px] max-w-md"
           >
-            <div className="p-2 rounded-xl bg-white/20">
-              <Sparkles className="w-5 h-5 text-amber-300 animate-spin" style={{ animationDuration: '4s' }} />
+            <div className="p-2 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
+              <Sparkles className="w-4 h-4" />
             </div>
             <div className="flex-1">
-              <h5 className="text-xs font-bold uppercase tracking-wider text-emerald-200">
-                00:00 Midnight Auto-Advance
+              <h5 className="text-xs font-semibold text-[var(--accent-primary)]">
+                Midnight Auto-Advance
               </h5>
-              <p className="text-xs font-semibold text-white mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 {rolloverNotice}
               </p>
             </div>
             <button
               onClick={() => setRolloverNotice(null)}
-              className="text-xs font-bold px-2 py-1 bg-white/20 hover:bg-white/30 rounded-lg"
+              className="text-xs font-semibold px-2.5 py-1 bg-[var(--bg-inset)] hover:border-[var(--border-strong)] rounded-lg border border-[var(--border-hairline)]"
             >
               OK
             </button>
@@ -180,58 +161,59 @@ export const LiveClockBadge: React.FC<LiveClockBadgeProps> = ({
               onClick={() => setIsDropdownOpen(false)}
             />
             <motion.div
-              initial={{ opacity: 0, y: 6, scale: 0.95 }}
+              initial={{ opacity: 0, y: 6, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 6, scale: 0.95 }}
-              className="absolute right-0 sm:left-0 sm:right-auto mt-2 z-50 w-80 p-4 rounded-3xl bg-white/95 dark:bg-[#0b1329]/95 backdrop-blur-xl border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4"
+              exit={{ opacity: 0, y: 6, scale: 0.97 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute right-0 sm:left-0 sm:right-auto mt-2 z-50 w-80 p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-xl space-y-4"
             >
               {/* Header */}
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500 dark:text-emerald-400">
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                    <h4 className="text-xs font-semibold text-[var(--text-primary)]">
                       Live Precision Clock
                     </h4>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px] text-[var(--text-muted)]">
                       Auto date rollover at 00:00:00
                     </span>
                   </div>
                 </div>
 
-                <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+                <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
                   {liveTime.dayOfWeekName.slice(0, 3)}, {liveTime.monthName.slice(0, 3)} {liveTime.dayOfMonth}
                 </span>
               </div>
 
               {/* NTP Server Sync Status Card */}
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 space-y-2">
+              <div className="p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <Radio className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
-                    Network Time Source:
+                  <span className="text-[11px] font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
+                    <Radio className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                    Network Source
                   </span>
-                  <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                  <span className="text-[11px] font-mono text-[var(--accent-primary)] flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" />
                     time.windows.com
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-[10px] text-slate-500 dark:text-slate-400 font-mono pt-1 border-t border-slate-200/50 dark:border-slate-800/50">
+                <div className="grid grid-cols-2 gap-2 text-[11px] text-[var(--text-muted)] font-mono tabular-nums pt-2 border-t border-[var(--border-hairline)]">
                   <div>
-                    Precision: <strong className="text-slate-900 dark:text-white">±1ms</strong>
+                    Precision: <strong className="text-[var(--text-primary)]">±1ms</strong>
                   </div>
                   <div>
-                    Latency: <strong className="text-slate-900 dark:text-white">{liveTime.ntpStatus.latencyMs}ms</strong>
+                    Latency: <strong className="text-[var(--text-primary)]">{liveTime.ntpStatus.latencyMs}ms</strong>
                   </div>
                 </div>
 
                 <button
                   onClick={handleManualNtpSync}
                   disabled={isSyncingNtp}
-                  className="w-full py-1.5 rounded-xl bg-slate-200/70 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
+                  className="w-full py-1.5 rounded-lg bg-[var(--bg-surface)] hover:border-[var(--border-strong)] border border-[var(--border-hairline)] text-[11px] font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <RefreshCw className={`w-3 h-3 ${isSyncingNtp ? 'animate-spin' : ''}`} />
                   <span>{isSyncingNtp ? 'Syncing...' : 'Force NTP Resync'}</span>
@@ -240,11 +222,11 @@ export const LiveClockBadge: React.FC<LiveClockBadgeProps> = ({
 
               {/* Timezone Selector */}
               <div className="space-y-2">
-                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <Globe className="w-3.5 h-3.5 text-cyan-500" />
-                  Select Target Time Zone:
+                <label className="text-[11px] font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  Target Time Zone
                 </label>
-                <div className="max-h-48 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
+                <div className="max-h-48 overflow-y-auto space-y-1 pr-1">
                   {SUPPORTED_TIMEZONES.map((tz) => {
                     const isSelected = tz.id === timezoneId;
                     return (
@@ -259,19 +241,19 @@ export const LiveClockBadge: React.FC<LiveClockBadgeProps> = ({
                           }
                           setIsDropdownOpen(false);
                         }}
-                        className={`w-full text-left p-2 rounded-xl text-xs flex items-center justify-between transition-all ${
+                        className={`w-full text-left p-2.5 rounded-xl text-xs flex items-center justify-between transition-colors ${
                           isSelected
-                            ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/30'
-                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                            ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] font-semibold border border-[var(--accent-primary)]/30'
+                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-inset)]'
                         }`}
                       >
                         <div className="flex flex-col">
-                          <span className="font-semibold">{tz.label}</span>
-                          <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                            {tz.city} • {tz.iana}
+                          <span className="font-medium">{tz.label}</span>
+                          <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                            {tz.city} · {tz.iana}
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                        <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
                           {tz.utcOffsetStr}
                         </span>
                       </button>
@@ -280,11 +262,11 @@ export const LiveClockBadge: React.FC<LiveClockBadgeProps> = ({
                 </div>
               </div>
 
-              {/* Midnight Rollover Automation Info */}
-              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-2 text-[10px] text-amber-700 dark:text-amber-300">
-                <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+              {/* Midnight Rollover Info */}
+              <div className="p-3 rounded-xl bg-[var(--accent-amber-soft)] border border-[var(--accent-amber)]/25 flex items-start gap-2 text-[11px] text-[var(--text-secondary)]">
+                <AlertCircle className="w-3.5 h-3.5 text-[var(--accent-amber)] shrink-0 mt-0.5" />
                 <p>
-                  <strong>Midnight Automation Active:</strong> When clock hits <strong>00:00:00</strong> in {activeTz.city}, the app will automatically roll over to tomorrow, update routine tasks, and refresh habits live.
+                  When the clock reaches 00:00:00 in {activeTz.city}, Zenith automatically rolls over to the new day.
                 </p>
               </div>
             </motion.div>

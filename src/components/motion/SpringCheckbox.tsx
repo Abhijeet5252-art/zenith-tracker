@@ -15,7 +15,7 @@ interface SpringCheckboxProps {
 export const SpringCheckbox: React.FC<SpringCheckboxProps> = ({
   checked,
   onChange,
-  color = '#10b981',
+  color,
   size = 'md',
   className = '',
   id,
@@ -23,15 +23,18 @@ export const SpringCheckbox: React.FC<SpringCheckboxProps> = ({
 }) => {
   const sizeClasses = {
     sm: 'w-5 h-5 rounded-md',
-    md: 'w-6 h-6 rounded-lg',
-    lg: 'w-7 h-7 rounded-xl',
+    md: 'w-5 h-5 rounded-md',
+    lg: 'w-6 h-6 rounded-lg',
   };
 
   const iconSizes = {
     sm: 'w-3 h-3',
-    md: 'w-4 h-4',
-    lg: 'w-5 h-5',
+    md: 'w-3.5 h-3.5',
+    lg: 'w-4 h-4',
   };
+
+  const fillColor = color || 'var(--accent-primary)';
+  const checkTextColor = color ? '#fcfbf8' : 'var(--accent-primary-fg)';
 
   return (
     <motion.button
@@ -42,30 +45,29 @@ export const SpringCheckbox: React.FC<SpringCheckboxProps> = ({
         e.stopPropagation();
         if (onChange) onChange();
       }}
-      whileHover={!disabled ? { scale: 1.12 } : undefined}
-      whileTap={!disabled ? { scale: 0.88 } : undefined}
-      transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+      whileTap={!disabled ? { scale: 0.94 } : undefined}
+      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
       style={{
-        backgroundColor: checked ? color : 'transparent',
+        backgroundColor: checked ? fillColor : 'transparent',
+        color: checked ? checkTextColor : undefined,
       }}
-      className={`relative flex items-center justify-center transition-colors duration-200 select-none ${
+      className={`relative flex items-center justify-center transition-colors duration-200 select-none shrink-0 ${
         sizeClasses[size]
       } ${
         checked
-          ? 'text-white shadow-md shadow-emerald-500/20'
-          : 'border border-slate-300 dark:border-slate-600/80 bg-slate-100/60 dark:bg-slate-800/60 hover:border-cyan-400 dark:hover:border-cyan-400'
+          ? 'border border-transparent'
+          : 'border border-[var(--border-strong)] bg-transparent hover:border-[var(--accent-primary)]'
       } ${className}`}
     >
       <motion.div
         initial={false}
         animate={{
-          scale: checked ? 1 : 0,
+          scale: checked ? 1 : 0.6,
           opacity: checked ? 1 : 0,
-          rotate: checked ? 0 : -30,
         }}
-        transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+        transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
       >
-        <Check className={`${iconSizes[size]} stroke-[3] text-white`} />
+        <Check className={`${iconSizes[size]} stroke-[2.75]`} />
       </motion.div>
     </motion.button>
   );

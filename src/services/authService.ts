@@ -1,7 +1,48 @@
 import { UserProfile, HabitItem, AppState, RoutineTask, TaskCategory } from '../types';
-import { sanitizeUserProfile } from '../lib/gamification';
 import { DEFAULT_HABITS, INITIAL_TODAY_TASKS } from '../data';
 import { getTodayYMD, getCurrentMonthYM } from '../lib/utils';
+
+export function sanitizeUserProfile(user: Partial<UserProfile> | null): UserProfile {
+  if (!user) {
+    return {
+      id: 'user-guest',
+      name: 'Guest User',
+      email: 'warrior@zenith.app',
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      tier: 'Standard',
+      currentStreak: 0,
+      longestStreak: 0,
+      totalFocusMinutes: 0,
+      joinedDate: new Date().toISOString().slice(0, 10),
+      xp: 0,
+      level: 1,
+      rank: 'Novice',
+      streakFreezes: 0,
+      streakFreezesUsed: 0,
+    };
+  }
+
+  return {
+    id: user.id || `user-${Date.now()}`,
+    name: user.name || 'Zenith Operator',
+    email: user.email || 'operator@zenith.app',
+    username: user.username,
+    password: user.password,
+    role: user.role,
+    accountType: user.accountType,
+    avatar: user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    tier: user.tier || 'Standard',
+    currentStreak: typeof user.currentStreak === 'number' ? Math.max(0, user.currentStreak) : 0,
+    longestStreak: typeof user.longestStreak === 'number' ? Math.max(0, user.longestStreak) : 0,
+    totalFocusMinutes: typeof user.totalFocusMinutes === 'number' ? Math.max(0, user.totalFocusMinutes) : 0,
+    joinedDate: user.joinedDate || new Date().toISOString().slice(0, 10),
+    xp: typeof user.xp === 'number' && !isNaN(user.xp) ? Math.max(0, user.xp) : 0,
+    level: typeof user.level === 'number' && !isNaN(user.level) ? Math.max(1, user.level) : 1,
+    rank: user.rank || 'Novice',
+    streakFreezes: typeof user.streakFreezes === 'number' ? user.streakFreezes : 0,
+    streakFreezesUsed: typeof user.streakFreezesUsed === 'number' ? user.streakFreezesUsed : 0,
+  };
+}
 
 const ACTIVE_USER_KEY = 'zenith_active_user_session_v2';
 const ACCOUNTS_REGISTRY_KEY = 'zenith_registered_accounts_registry_v2';
@@ -24,8 +65,8 @@ export const ACCOUNT_TYPES: AccountTypeOption[] = [
     description: 'High-cognitive deep coding sprints, algorithm mastery, and system design.',
     icon: '⚡',
     defaultHabits: [
-      { name: 'Deep Coding Sprint (90m)', category: 'deep_work', targetDays: 26, color: 'text-cyan-500', description: 'Zero distractions flow coding' },
-      { name: 'PR Review & Architecture', category: 'deep_work', targetDays: 22, color: 'text-indigo-500', description: 'Codebase review and system design' },
+      { name: 'Deep Coding Sprint (90m)', category: 'deep_work', targetDays: 26, color: 'text-[var(--accent-primary)]', description: 'Zero distractions flow coding' },
+      { name: 'PR Review & Architecture', category: 'deep_work', targetDays: 22, color: 'text-[var(--accent-amber)]', description: 'Codebase review and system design' },
       { name: 'Algorithm / Problem Solving', category: 'study', targetDays: 20, color: 'text-amber-500', description: 'LeetCode / logic challenge' },
       { name: 'Posture & Screen Break', category: 'health', targetDays: 28, color: 'text-emerald-500', description: 'Stand, stretch, rest optic nerve' },
       { name: 'Tech Paper / Docs Reading', category: 'study', targetDays: 18, color: 'text-purple-500', description: 'Stay on cutting edge of tech' },
@@ -39,7 +80,7 @@ export const ACCOUNT_TYPES: AccountTypeOption[] = [
     icon: '🚀',
     defaultHabits: [
       { name: 'Product Velocity Sprint', category: 'deep_work', targetDays: 26, color: 'text-emerald-500', description: 'Building core product milestones' },
-      { name: 'Customer & Investor Comms', category: 'admin', targetDays: 24, color: 'text-cyan-500', description: 'Feedback calls and stakeholder updates' },
+      { name: 'Customer & Investor Comms', category: 'admin', targetDays: 24, color: 'text-[var(--accent-primary)]', description: 'Feedback calls and stakeholder updates' },
       { name: 'Strategic Deep Roadmapping', category: 'deep_work', targetDays: 20, color: 'text-purple-500', description: 'Quarterly OKRs and competitive moat' },
       { name: 'Daily High-Energy Workout', category: 'health', targetDays: 25, color: 'text-rose-500', description: 'Cardio / gym physical resilience' },
       { name: 'Inbox Zero & Delegation', category: 'admin', targetDays: 26, color: 'text-amber-500', description: 'Async delegation & triage' },
@@ -52,8 +93,8 @@ export const ACCOUNT_TYPES: AccountTypeOption[] = [
     description: 'Active recall, lecture synthesis, deep focus study blocks, and exam prep.',
     icon: '🎓',
     defaultHabits: [
-      { name: 'Active Recall & Anki Reps', category: 'study', targetDays: 28, color: 'text-indigo-500', description: 'Spaced repetition flashcards' },
-      { name: 'Deep Focus Study Block (2h)', category: 'study', targetDays: 24, color: 'text-cyan-500', description: 'Monk mode textbook & problem sets' },
+      { name: 'Active Recall & Anki Reps', category: 'study', targetDays: 28, color: 'text-[var(--accent-amber)]', description: 'Spaced repetition flashcards' },
+      { name: 'Deep Focus Study Block (2h)', category: 'study', targetDays: 24, color: 'text-[var(--accent-primary)]', description: 'Monk mode textbook & problem sets' },
       { name: 'Lecture Notes Synthesis', category: 'study', targetDays: 22, color: 'text-amber-500', description: 'Feynman technique summary notes' },
       { name: 'Hydration & 8h Sleep', category: 'health', targetDays: 28, color: 'text-emerald-500', description: 'Optimum memory consolidation' },
       { name: 'Weekly Quiz / Mock Exam', category: 'deep_work', targetDays: 16, color: 'text-rose-500', description: 'Simulated high-stakes testing' },
@@ -68,7 +109,7 @@ export const ACCOUNT_TYPES: AccountTypeOption[] = [
     defaultHabits: [
       { name: 'Ideation & Scriptwriting', category: 'deep_work', targetDays: 24, color: 'text-pink-500', description: 'High-impact creative scripts' },
       { name: 'Audio / Visual Production', category: 'deep_work', targetDays: 20, color: 'text-purple-500', description: 'Filming, recording, asset drafting' },
-      { name: 'Design Polish & Editing', category: 'deep_work', targetDays: 22, color: 'text-cyan-500', description: 'Figma UI or video timeline cut' },
+      { name: 'Design Polish & Editing', category: 'deep_work', targetDays: 22, color: 'text-[var(--accent-primary)]', description: 'Figma UI or video timeline cut' },
       { name: 'Aesthetic Walk & Muse', category: 'leisure', targetDays: 26, color: 'text-amber-500', description: 'Unplugged creative inspiration' },
       { name: 'Audience Analytics Review', category: 'admin', targetDays: 18, color: 'text-emerald-500', description: 'Metrics and growth insights' },
     ],
@@ -83,8 +124,8 @@ export const ACCOUNT_TYPES: AccountTypeOption[] = [
       { name: 'Morning Mobility & Sunlight', category: 'health', targetDays: 30, color: 'text-amber-500', description: 'Circadian clock sync & mobility' },
       { name: 'Strength / Cardio Training', category: 'health', targetDays: 26, color: 'text-rose-500', description: 'High-intensity physiological training' },
       { name: 'Precision Nutrition & Macros', category: 'health', targetDays: 28, color: 'text-emerald-500', description: 'Clean fuel, hydration & electrolytes' },
-      { name: 'Cold Plunge / Sauna Recovery', category: 'health', targetDays: 20, color: 'text-cyan-500', description: 'Vascular and CNS recovery' },
-      { name: 'Sleep Optimization (8h+)', category: 'health', targetDays: 30, color: 'text-indigo-500', description: 'Deep sleep and HRV tracking' },
+      { name: 'Cold Plunge / Sauna Recovery', category: 'health', targetDays: 20, color: 'text-[var(--accent-primary)]', description: 'Vascular and CNS recovery' },
+      { name: 'Sleep Optimization (8h+)', category: 'health', targetDays: 30, color: 'text-[var(--accent-amber)]', description: 'Deep sleep and HRV tracking' },
     ],
   },
   {
@@ -95,8 +136,8 @@ export const ACCOUNT_TYPES: AccountTypeOption[] = [
     icon: '👑',
     defaultHabits: [
       { name: 'High-Leverage Decision Block', category: 'deep_work', targetDays: 24, color: 'text-amber-500', description: 'Critical strategic priorities only' },
-      { name: 'Executive Team 1-on-1s', category: 'admin', targetDays: 22, color: 'text-cyan-500', description: 'Unblocking leaders and empowering teams' },
-      { name: 'Macro Industry Scan', category: 'study', targetDays: 20, color: 'text-indigo-500', description: 'Market movements and global intelligence' },
+      { name: 'Executive Team 1-on-1s', category: 'admin', targetDays: 22, color: 'text-[var(--accent-primary)]', description: 'Unblocking leaders and empowering teams' },
+      { name: 'Macro Industry Scan', category: 'study', targetDays: 20, color: 'text-[var(--accent-amber)]', description: 'Market movements and global intelligence' },
       { name: 'Mindfulness & Stress Reset', category: 'health', targetDays: 28, color: 'text-emerald-500', description: '15m box breathing / meditation' },
       { name: 'Day Review & Next Day Plan', category: 'admin', targetDays: 26, color: 'text-purple-500', description: 'Closing open loops before rest' },
     ],

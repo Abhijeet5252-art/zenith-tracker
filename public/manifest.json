@@ -1,6 +1,7 @@
 {
+  "id": "/",
   "short_name": "Zenith",
-  "name": "Zenith Tracker — Ultimate Discipline & Productivity OS",
+  "name": "Zenith Tracker — Ultimate Discipline OS",
   "description": "High-discipline time-blocking routine, 31-day habit matrix, 365-day consistency heatmap, and gamification XP engine.",
   "icons": [
     {
@@ -17,9 +18,50 @@
     }
   ],
   "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "window-controls-overlay",
+    "minimal-ui"
+  ],
   "background_color": "#020617",
   "theme_color": "#020617",
-  "display": "standalone",
   "orientation": "portrait-primary",
-  "scope": "/"
+  "categories": [
+    "productivity",
+    "utilities",
+    "lifestyle"
+  ],
+  "shortcuts": [
+    {
+      "name": "Start Focus Timer",
+      "short_name": "Focus",
+      "description": "Launch Pomodoro focus session with ambient audio",
+      "url": "/?tab=focus",
+      "icons": [{ "src": "/icon.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Today's Routine",
+      "short_name": "Routine",
+      "description": "View and manage today's time-blocked schedule",
+      "url": "/?tab=routine",
+      "icons": [{ "src": "/icon.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Monthly Habits",
+      "short_name": "Habits",
+      "description": "Check off daily discipline habits",
+      "url": "/?tab=habits",
+      "icons": [{ "src": "/icon.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Performance Analytics",
+      "short_name": "Analytics",
+      "description": "View 365-day heatmap and discipline analytics",
+      "url": "/?tab=analytics",
+      "icons": [{ "src": "/icon.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+    }
+  ],
+  "prefer_related_applications": false
 }

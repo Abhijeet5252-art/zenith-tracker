@@ -34,9 +34,10 @@ import {
   CalendarClock,
   Compass,
   ArrowUpRight,
-  Pencil
+  Pencil,
+  Lock,
+  Anchor
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { CATEGORY_COLORS } from '../data';
 import { 
   formatTime12h, 
@@ -69,10 +70,33 @@ export interface RoutinePreset {
 
 export const ROUTINE_PRESETS: RoutinePreset[] = [
   {
-    id: 'deep-work',
-    name: 'Deep Work Sprint Protocol',
-    description: 'High cognitive output morning blocks + strategic afternoon wrap-up',
+    id: 'golden-5-to-9',
+    name: '5-to-9 AM Golden Routine',
+    description: '4h leverage morning block: Theory, Sunlight Walk, Deep Build & Fuel',
     icon: '⚡',
+    tasks: [
+      { title: 'Theory & High-Leverage Acquisition', startTime: '05:00', endTime: '06:30', category: 'study', status: 'planned', isAnchorBlock: true, notes: 'Focused learning before distractions begin' },
+      { title: 'Zone 2 Sunlight Walk & Hydration', startTime: '06:30', endTime: '07:00', category: 'health', status: 'planned', isAnchorBlock: true, notes: 'Morning light exposure and movement' },
+      { title: 'Hands-On Core Architecture Build', startTime: '07:00', endTime: '08:30', category: 'deep_work', status: 'planned', isAnchorBlock: true, notes: 'Unbroken shipping session' },
+      { title: 'High-Protein Breakfast & Reset', startTime: '08:30', endTime: '09:00', category: 'health', status: 'planned', isAnchorBlock: true, notes: 'Transition to main workday' },
+    ]
+  },
+  {
+    id: 'deep-work-blitz',
+    name: 'Deep Work Blitz (2 × 90m)',
+    description: 'Two unbroken 90-minute focus sprints separated by active recovery',
+    icon: '🎯',
+    tasks: [
+      { title: 'Sprint 1: Unbroken Deep Focus', startTime: '09:30', endTime: '11:00', category: 'deep_work', status: 'planned', isAnchorBlock: true, notes: 'Zero notifications, single problem focus' },
+      { title: 'Active Deload & Eye Rest', startTime: '11:00', endTime: '11:20', category: 'health', status: 'planned', notes: 'Step away from screens and hydrate' },
+      { title: 'Sprint 2: Architecture & Deployment', startTime: '11:20', endTime: '12:50', category: 'deep_work', status: 'planned', isAnchorBlock: true, notes: 'Complete deliverable and verify' },
+    ]
+  },
+  {
+    id: 'deep-work',
+    name: 'Full-Day Deep Work Protocol',
+    description: 'High cognitive output morning blocks + strategic afternoon wrap-up',
+    icon: '🔥',
     tasks: [
       { title: 'Morning Deep Focus Block (Core High-Value Problem)', startTime: '09:00', endTime: '11:30', category: 'deep_work', status: 'planned', notes: 'Zero notifications, monk mode' },
       { title: 'Cognitive Reset & Nutritious Lunch', startTime: '11:30', endTime: '12:30', category: 'health', status: 'planned', notes: 'Hydration and outdoor walk' },
@@ -96,22 +120,21 @@ export const ROUTINE_PRESETS: RoutinePreset[] = [
   },
   {
     id: 'weekend-recharge',
-    name: 'Weekend Growth & Recharge',
-    description: 'Wellness, learning, creative hobbies, and recovery',
+    name: 'Weekend Recharge',
+    description: 'Active recovery, outdoor movement, weekly audit, and creative sandbox',
     icon: '🌿',
     tasks: [
-      { title: 'Morning Movement & Mindfulness', startTime: '08:30', endTime: '09:30', category: 'health', status: 'planned', notes: 'Yoga or outdoor run' },
-      { title: 'Reading & Skill Upskilling Block', startTime: '10:00', endTime: '12:00', category: 'study', status: 'planned', notes: 'Books, technical papers or courses' },
-      { title: 'Healthy Lunch & Leisure', startTime: '12:00', endTime: '13:30', category: 'health', status: 'planned', notes: 'Relax and recharge' },
-      { title: 'Creative Hobby & Crafting Sprint', startTime: '14:00', endTime: '16:30', category: 'leisure', status: 'planned', notes: 'Side project or creative pursuit' },
-      { title: 'Weekly Review & Mental Reset', startTime: '17:30', endTime: '18:15', category: 'study', status: 'planned', notes: 'Reflect on accomplishments' },
+      { title: 'Morning Outdoor Cardio & Sunlight', startTime: '07:30', endTime: '09:00', category: 'health', status: 'planned', notes: 'Zone 2 run or walk' },
+      { title: 'Weekly Roadmap & Skill Matrix Audit', startTime: '10:00', endTime: '11:30', category: 'study', status: 'planned', isAnchorBlock: true, notes: 'Review progress and align priorities' },
+      { title: 'Healthy Lunch & Recovery', startTime: '12:00', endTime: '13:30', category: 'health', status: 'planned', notes: 'Relax and recharge' },
+      { title: 'Open Sandbox & Creative Experimentation', startTime: '14:00', endTime: '16:30', category: 'deep_work', status: 'planned', notes: 'Side project or creative pursuit' },
     ]
   },
   {
     id: 'exam-crunch',
     name: 'Hyper-Focus Study / Crunch Block',
     description: 'Spaced repetition, mock testing, and active recall blocks',
-    icon: '🎯',
+    icon: '📚',
     tasks: [
       { title: 'Active Recall & Key Concept Synthesis', startTime: '08:30', endTime: '10:30', category: 'study', status: 'planned', notes: 'Flashcards and Feynman technique' },
       { title: 'Problem Solving & Practice Tests', startTime: '11:00', endTime: '13:00', category: 'deep_work', status: 'planned', notes: 'Past papers and tough problem sets' },
@@ -184,6 +207,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
   const [newStartTime, setNewStartTime] = useState('09:00');
   const [newEndTime, setNewEndTime] = useState('11:00');
   const [newTaskNotes, setNewTaskNotes] = useState('');
+  const [newIsAnchorBlock, setNewIsAnchorBlock] = useState(false);
 
   // Edit task form state
   const [editingTask, setEditingTask] = useState<RoutineTask | null>(null);
@@ -195,6 +219,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
   const [editEndTime, setEditEndTime] = useState('11:00');
   const [editTaskStatus, setEditTaskStatus] = useState<TaskStatus>('planned');
   const [editTaskNotes, setEditTaskNotes] = useState('');
+  const [editIsAnchorBlock, setEditIsAnchorBlock] = useState(false);
 
   // Copy schedule target date & multi-day selection
   const [copyTargetDate, setCopyTargetDate] = useState(() => {
@@ -315,15 +340,6 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
   const completedTasks = safeTasks.filter((t) => t.status === 'completed').length;
   const executionScore = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-  // Trigger celebration confetti
-  const triggerConfetti = () => {
-    confetti({
-      particleCount: 100,
-      spread: 70,
-      origin: { y: 0.6 },
-    });
-  };
-
   const handleStatusChange = (taskId: string, newStatus: TaskStatus) => {
     playHapticClick(newStatus === 'completed' ? 'thock' : 'crisp');
     const updated = safeTasks.map((t) => {
@@ -333,13 +349,6 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
       return t;
     });
     onUpdateTasks(updated);
-
-    if (newStatus === 'completed') {
-      const newCompleted = updated.filter((t) => t.status === 'completed').length;
-      if (newCompleted === updated.length && updated.length > 0) {
-        triggerConfetti();
-      }
-    }
   };
 
   const handleDeleteTask = (taskId: string) => {
@@ -359,6 +368,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
     setEditEndTime(task.endTime);
     setEditTaskStatus(task.status);
     setEditTaskNotes(task.notes || '');
+    setEditIsAnchorBlock(!!task.isAnchorBlock);
   };
 
   const handleCloseEditModal = () => {
@@ -379,6 +389,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
       endTime: editEndTime,
       status: editTaskStatus,
       notes: editTaskNotes.trim() || undefined,
+      isAnchorBlock: editIsAnchorBlock,
     };
 
     // If target date is unchanged
@@ -437,6 +448,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
       endTime: newEndTime,
       status: 'planned',
       notes: newTaskNotes.trim() || undefined,
+      isAnchorBlock: newIsAnchorBlock,
     };
 
     if (targetDateForNewTask === currentDate) {
@@ -448,6 +460,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
     setNewTaskTitle('');
     setNewTaskNotes('');
+    setNewIsAnchorBlock(false);
     setIsAddModalOpen(false);
   };
 
@@ -462,7 +475,6 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
     onUpdateTasks(generatedTasks);
     setIsPresetsMenuOpen(false);
-    triggerConfetti();
   };
 
   // Date Navigation handlers
@@ -546,7 +558,6 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
       }
     }
     setIsCopyModalOpen(false);
-    triggerConfetti();
   };
 
   // Open Clear Routine Modal with specific target date and scope
@@ -684,50 +695,51 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
   }, [currentDate]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* 1. DAY-WISE SCHEDULING INTERACTIVE RIBBON */}
-      <TiltCard tiltIntensity={4} highContrast={highContrast}>
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 via-[#0b162c] to-slate-900 border border-cyan-500/20 rounded-2xl shadow-xl text-white space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-cyan-900/50">
+      <TiltCard tiltIntensity={3} highContrast={highContrast}>
+        <div className="p-5 sm:p-6 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-2xl text-[var(--text-primary)] space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20 flex items-center justify-center">
                 <CalendarDays className="w-4.5 h-4.5" />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
+                  <h3 className="font-display text-base font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                     <span>Day-Wise Schedule Navigator</span>
                   </h3>
-                  <span className="text-[10px] px-2.5 py-0.5 rounded-full font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold">
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-lg font-mono tabular-nums bg-[var(--bg-inset)] text-[var(--text-secondary)] border border-[var(--border-hairline)] font-medium">
                     {activeDateFormatted}
                   </span>
                   {isFutureDate && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 font-semibold flex items-center gap-1">
+                    <span className="text-[11px] px-2 py-0.5 rounded-lg bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/25 font-medium flex items-center gap-1 tabular-nums">
                       <CalendarClock className="w-3 h-3" />
                       +{daysDifferenceFromToday} {daysDifferenceFromToday === 1 ? 'day' : 'days'} ahead
                     </span>
                   )}
                   {isToday && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold">
-                      Current Day
+                    <span className="text-[11px] px-2 py-0.5 rounded-lg bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/25 font-medium">
+                      Today
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Browse past, present, or plan future routine time blocks directly
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Browse past, present, or plan upcoming routine blocks
                 </p>
               </div>
             </div>
 
             {/* Quick Navigation Controls & Mode Switcher */}
             <div className="flex items-center gap-2 flex-wrap lg:flex-nowrap">
-              {/* Quick Jump Shortcuts */}
-              <div className="flex items-center gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-800 text-[11px]">
+              <div className="flex items-center gap-1 bg-[var(--bg-inset)] p-1 rounded-xl border border-[var(--border-hairline)] text-xs">
                 <button
                   type="button"
                   onClick={handleJumpToToday}
-                  className={`px-2 py-1 rounded-lg font-semibold transition-all ${
-                    isToday ? 'bg-cyan-500/30 text-cyan-300 border border-cyan-500/50' : 'text-slate-400 hover:text-slate-200'
+                  className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
+                    isToday
+                      ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--border-hairline)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                   title="Jump to Today"
                 >
@@ -736,7 +748,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 <button
                   type="button"
                   onClick={handleJumpToTomorrow}
-                  className="px-2 py-1 rounded-lg font-semibold text-slate-400 hover:text-cyan-300 hover:bg-slate-800 transition-all"
+                  className="px-2.5 py-1 rounded-lg font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
                   title="Jump to Tomorrow"
                 >
                   Tomorrow
@@ -744,19 +756,18 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 <button
                   type="button"
                   onClick={handleJumpToNextMonday}
-                  className="px-2 py-1 rounded-lg font-semibold text-slate-400 hover:text-cyan-300 hover:bg-slate-800 transition-all hidden sm:inline-block"
+                  className="px-2.5 py-1 rounded-lg font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors hidden sm:inline-block"
                   title="Jump to Next Monday"
                 >
                   Next Mon
                 </button>
               </div>
 
-              {/* Day & Week Step Buttons */}
-              <div className="flex items-center bg-slate-800/80 rounded-xl p-0.5 border border-slate-700">
+              <div className="flex items-center bg-[var(--bg-inset)] rounded-xl p-0.5 border border-[var(--border-hairline)]">
                 <button
                   type="button"
                   onClick={handlePrevWeek}
-                  className="p-1.5 text-slate-400 hover:text-cyan-300 hover:bg-slate-700/60 rounded-lg transition-colors"
+                  className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] rounded-lg transition-colors"
                   title="Previous Week (-7 days)"
                 >
                   <ChevronsLeft className="w-3.5 h-3.5" />
@@ -764,7 +775,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 <button
                   type="button"
                   onClick={handlePrevDay}
-                  className="p-1.5 text-slate-300 hover:text-cyan-400 hover:bg-slate-700/60 rounded-lg transition-colors"
+                  className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] rounded-lg transition-colors"
                   title="Previous Day (-1 day)"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -772,7 +783,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 <button
                   type="button"
                   onClick={handleNextDay}
-                  className="p-1.5 text-slate-300 hover:text-cyan-400 hover:bg-slate-700/60 rounded-lg transition-colors"
+                  className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] rounded-lg transition-colors"
                   title="Next Day (+1 day)"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -780,14 +791,13 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 <button
                   type="button"
                   onClick={handleNextWeek}
-                  className="p-1.5 text-slate-400 hover:text-cyan-300 hover:bg-slate-700/60 rounded-lg transition-colors"
+                  className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] rounded-lg transition-colors"
                   title="Next Week (+7 days)"
                 >
                   <ChevronsRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              {/* Direct Date Picker */}
               <div className="relative">
                 <input
                   type="date"
@@ -798,20 +808,19 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                       onDateChange(e.target.value);
                     }
                   }}
-                  className="bg-slate-800/90 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-cyan-500 transition-colors cursor-pointer"
+                  className="bg-[var(--bg-inset)] hover:border-[var(--border-strong)] text-xs font-medium tabular-nums text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-[var(--accent-primary)] transition-colors cursor-pointer"
                   title="Jump to any specific date in the future or past"
                 />
               </div>
 
-              {/* Single Day vs. 7-Day Week Matrix Toggle */}
-              <div className="flex items-center bg-slate-950/80 p-0.5 rounded-xl border border-slate-800">
+              <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-xl border border-[var(--border-hairline)]">
                 <button
                   type="button"
                   onClick={() => { playHapticClick('crisp'); setViewMode('day'); }}
-                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     viewMode === 'day'
-                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-xs'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--border-hairline)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                   title="Single Day Deep Focus View"
                 >
@@ -821,63 +830,64 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 <button
                   type="button"
                   onClick={() => { playHapticClick('crisp'); setViewMode('week'); }}
-                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     viewMode === 'week'
-                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-xs'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--border-hairline)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                   title="7-Day Multi-Day Week Schedule Matrix"
                 >
                   <CalendarDays className="w-3.5 h-3.5" />
-                  <span>7-Day Week Matrix</span>
+                  <span>Week Matrix</span>
                 </button>
               </div>
             </div>
           </div>
 
           {/* 7-DAY INTERACTIVE SCHEDULE STRIP */}
-          <div className="grid grid-cols-7 gap-2 overflow-x-auto no-scrollbar pt-1">
+          <div className="grid grid-cols-7 gap-2.5 overflow-x-auto no-scrollbar pt-1">
             {weekDays.map((day) => (
               <motion.button
                 key={day.dateStr}
                 type="button"
-                whileHover={{ scale: 1.03, y: -2 }}
-                whileTap={{ scale: 0.97 }}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.18 }}
                 onClick={() => {
                   if (onDateChange) {
                     playHapticClick('thock');
                     onDateChange(day.dateStr);
                   }
                 }}
-                className={`p-2.5 rounded-xl text-center border transition-all flex flex-col items-center justify-between min-w-[75px] relative ${
+                className={`p-3 rounded-xl text-center border transition-colors flex flex-col items-center justify-between min-w-[75px] relative ${
                   day.isSelected
-                    ? 'bg-gradient-to-b from-cyan-500/25 to-blue-600/30 border-cyan-400 text-white shadow-lg shadow-cyan-950/80 ring-2 ring-cyan-400/40'
-                    : 'bg-slate-900/70 border-slate-800 hover:border-slate-700 text-slate-300 hover:bg-slate-800/80'
+                    ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)]/45 text-[var(--text-primary)]'
+                    : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--text-secondary)]'
                 }`}
               >
                 {day.isToday && (
-                  <span className="absolute -top-1.5 px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-emerald-500 text-slate-950 shadow-xs">
+                  <span className="absolute -top-1.5 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] tracking-wider">
                     TODAY
                   </span>
                 )}
-                
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+
+                <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
                   {day.dayName}
                 </span>
-                
-                <span className={`text-base font-extrabold font-mono my-0.5 block ${day.isSelected ? 'text-cyan-300' : 'text-slate-100'}`}>
+
+                <span className={`text-base font-semibold font-mono tabular-nums my-0.5 block ${day.isSelected ? 'text-[var(--accent-primary)]' : 'text-[var(--text-primary)]'}`}>
                   {day.dayNumber}
                 </span>
 
-                <div className="mt-1 flex items-center justify-center gap-1">
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${
+                <div className="mt-1 flex items-center justify-center">
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium tabular-nums ${
                     day.taskCount > 0
                       ? day.completedCount === day.taskCount
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                        : 'bg-cyan-950/80 text-cyan-300 border border-cyan-800/60'
+                        ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-hairline)]'
                       : day.isFuture
-                      ? 'bg-indigo-950/60 text-indigo-300 border border-indigo-900/40'
-                      : 'bg-slate-800/80 text-slate-500'
+                      ? 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
+                      : 'text-[var(--text-muted)]'
                   }`}>
                     {day.taskCount > 0 ? `${day.completedCount}/${day.taskCount}` : day.isFuture ? 'Plan' : '0 blocks'}
                   </span>
@@ -888,28 +898,28 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
         </div>
       </TiltCard>
 
-      {/* FUTURE DATE PLANNING BANNER (Displayed when viewing an upcoming date) */}
+      {/* FUTURE DATE PLANNING BANNER */}
       {isFutureDate && (
         <motion.div
-          initial={{ opacity: 0, y: -6 }}
+          initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
-          className="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/80 via-slate-900/90 to-indigo-950/80 border border-indigo-500/30 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg shadow-indigo-950/40"
+          className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--accent-amber)]/30 text-[var(--text-primary)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
         >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 flex items-center justify-center">
-              <CalendarClock className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-[var(--accent-amber-soft)] border border-[var(--accent-amber)]/25 text-[var(--accent-amber)] flex items-center justify-center">
+              <CalendarClock className="w-4.5 h-4.5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-amber)]">
                   Future Planning Mode
                 </span>
-                <span className="text-[10px] font-mono font-semibold px-2 py-0.2 rounded-md bg-indigo-900/60 text-indigo-200 border border-indigo-800">
-                  {daysDifferenceFromToday} days from today
+                <span className="text-[11px] font-mono tabular-nums font-medium px-2 py-0.5 rounded-md bg-[var(--bg-inset)] text-[var(--text-secondary)] border border-[var(--border-hairline)]">
+                  +{daysDifferenceFromToday} days
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-0.5">
-                Design and organize time blocks ahead of time for <strong className="text-white font-semibold">{activeDateFormatted}</strong>.
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Organize time blocks ahead of time for <strong className="text-[var(--text-primary)] font-semibold">{activeDateFormatted}</strong>.
               </p>
             </div>
           </div>
@@ -919,11 +929,11 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
               type="button"
               onClick={() => {
                 if (onCopyDaySchedule) {
+                  playHapticClick('thock');
                   onCopyDaySchedule(todayDateStr, currentDate);
-                  triggerConfetti();
                 }
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-indigo-600/80 hover:bg-indigo-500 text-white rounded-xl shadow-sm transition-all"
+              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] rounded-xl transition-colors"
               title="Copy today's current routine into this future date"
             >
               <Copy className="w-3.5 h-3.5" />
@@ -933,45 +943,40 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
             <button
               type="button"
               onClick={() => setIsPresetsMenuOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl transition-all"
+              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[var(--bg-inset)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] border border-[var(--border-hairline)] rounded-xl transition-colors"
             >
-              <Sliders className="w-3.5 h-3.5 text-cyan-400" />
+              <Sliders className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
               <span>Apply Preset</span>
             </button>
           </div>
         </motion.div>
       )}
 
-      {/* 2. REAL-TIME LIVE TRACKER & TIME ENGINE BANNER (Only on Today) */}
+      {/* 2. REAL-TIME LIVE TRACKER & TIME ENGINE BANNER */}
       {isToday && (
-        <TiltCard
-          tiltIntensity={6}
-          glowBorder={true}
-          glowColor="cyan"
-          highContrast={highContrast}
-        >
-          <div className="p-5 sm:p-6 bg-gradient-to-r from-slate-900/95 via-[#0b1329]/95 to-slate-900/95 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <TiltCard tiltIntensity={3} highContrast={highContrast}>
+          <div className="p-5 sm:p-6 bg-[var(--bg-surface)] text-[var(--text-primary)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 flex items-center justify-center font-mono text-xs font-bold shadow-xs">
-                <Radio className="w-5 h-5 animate-pulse text-cyan-400" />
+              <div className="w-10 h-10 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20 flex items-center justify-center">
+                <Radio className="w-4 h-4" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
                     Live Time Tracker
                   </span>
-                  <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-200">
+                  <span className="font-mono tabular-nums text-xs font-medium px-2 py-0.5 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
                     {currentTimeString12h}
                   </span>
                 </div>
-                <p className="text-xs text-slate-300 font-medium mt-1">
+                <p className="text-xs text-[var(--text-secondary)] mt-1">
                   {activeTask ? (
                     <span>
-                      Active Now: <strong className="text-emerald-400 font-bold">{activeTask.title}</strong> ({formatTime12h(activeTask.startTime)} - {formatTime12h(activeTask.endTime)})
+                      Active Now: <strong className="text-[var(--text-primary)] font-semibold">{activeTask.title}</strong> <span className="tabular-nums text-[var(--text-muted)]">({formatTime12h(activeTask.startTime)} – {formatTime12h(activeTask.endTime)})</span>
                     </span>
                   ) : upcomingTask ? (
                     <span>
-                      Next Up: <strong className="text-cyan-300 font-bold">{upcomingTask.title}</strong> in {getMinutesUntil(currentHHMM, upcomingTask.startTime)} mins
+                      Next Up: <strong className="text-[var(--text-primary)] font-semibold">{upcomingTask.title}</strong> <span className="tabular-nums text-[var(--text-muted)]">in {getMinutesUntil(currentHHMM, upcomingTask.startTime)} mins</span>
                     </span>
                   ) : (
                     'All scheduled blocks for the day have finished.'
@@ -980,34 +985,30 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end flex-wrap">
+            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-end flex-wrap">
               {onToggleAutoSchedule && (
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
+                <button
                   onClick={() => { playHapticClick('crisp'); onToggleAutoSchedule(!autoScheduleEnabled); }}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all border shadow-xs ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-colors border ${
                     autoScheduleEnabled
-                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                      : 'bg-slate-800/90 border-slate-700 text-slate-400'
+                      ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)]/30 text-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)]'
                   }`}
                   title="Automatically transition task status based on current time"
                 >
-                  <Zap className="w-3.5 h-3.5 text-emerald-400" />
+                  <Zap className="w-3.5 h-3.5" />
                   <span>Auto-Progress: {autoScheduleEnabled ? 'ON' : 'OFF'}</span>
-                </motion.button>
+                </button>
               )}
 
               {onOpenFocusTimer && (
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
+                <button
                   onClick={() => { playHapticClick('thock'); onOpenFocusTimer(activeTask?.id); }}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 text-white shadow-md shadow-cyan-500/20 transition-all"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] transition-colors"
                 >
                   <Brain className="w-4 h-4" />
                   <span>Focus Timer</span>
-                </motion.button>
+                </button>
               )}
             </div>
           </div>
@@ -1015,39 +1016,34 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
       )}
 
       {/* 3. EXECUTION SCORE & SCHEDULING ACTION TOOLBAR */}
-      <TiltCard
-        tiltIntensity={6}
-        highContrast={highContrast}
-        interactive={false}
-      >
+      <TiltCard tiltIntensity={3} highContrast={highContrast} interactive={false}>
         <div className="p-6">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            {/* Progress Ring & Score */}
             <div className="flex items-center gap-5">
               <div className="relative flex items-center justify-center">
-                <svg width="100" height="100" className="transform -rotate-90">
+                <svg width="96" height="96" className="transform -rotate-90">
                   <circle
-                    cx="50"
-                    cy="50"
+                    cx="48"
+                    cy="48"
                     r={radius}
-                    stroke="currentColor"
-                    strokeWidth="8"
-                    className="text-slate-100 dark:text-slate-800/90 fill-none"
+                    stroke="var(--bg-inset)"
+                    strokeWidth="7"
+                    className="fill-none"
                   />
                   <circle
-                    cx="50"
-                    cy="50"
+                    cx="48"
+                    cy="48"
                     r={radius}
-                    stroke="currentColor"
-                    strokeWidth="8"
+                    stroke="var(--accent-primary)"
+                    strokeWidth="7"
                     strokeDasharray={circumference}
                     strokeDashoffset={strokeDashoffset}
                     strokeLinecap="round"
-                    className="text-cyan-500 dark:text-cyan-400 transition-all duration-700 ease-out fill-none drop-shadow-[0_0_8px_rgba(6,182,212,0.4)]"
+                    className="transition-all duration-700 ease-out fill-none"
                   />
                 </svg>
                 <div className="absolute flex flex-col items-center justify-center">
-                  <span className="font-extrabold text-xl font-mono text-slate-900 dark:text-white">
+                  <span className="font-semibold text-lg font-mono tabular-nums text-[var(--text-primary)]">
                     <AnimatedCounter value={executionScore} suffix="%" />
                   </span>
                 </div>
@@ -1055,16 +1051,16 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  <h2 className="font-display text-xl font-semibold text-[var(--text-primary)] tracking-tight">
                     {isFutureDate ? 'Planned Execution Outline' : 'Daily Execution Score'}
                   </h2>
                   {executionScore === 100 && totalTasks > 0 && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-500 border border-amber-400/40 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3" /> Flawless
+                    <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-medium bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/25 flex items-center gap-1">
+                      <Sparkles className="w-3 h-3" /> Complete
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-[var(--text-muted)] mt-1 tabular-nums">
                   {isFutureDate
                     ? `${totalTasks} blocks scheduled in advance • ${activeDateFormatted}`
                     : `${completedTasks} of ${totalTasks} blocks executed • ${activeDateFormatted}`}
@@ -1072,31 +1068,28 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
               </div>
             </div>
 
-            {/* Actions: Presets, Copy Day, Export, Clear */}
             <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-start md:justify-end">
-              {/* Routine Presets Dropdown */}
               <div className="relative">
-                <motion.button
+                <button
                   onClick={() => { playHapticClick('crisp'); setIsPresetsMenuOpen(!isPresetsMenuOpen); }}
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 transition-colors shadow-xs"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[var(--bg-inset)] hover:border-[var(--border-strong)] text-[var(--text-primary)] border border-[var(--border-hairline)] transition-colors"
                   title="Apply standard routine templates and protocols"
                 >
-                  <Sliders className="w-3.5 h-3.5 text-indigo-500" />
-                  <span>Routine Presets</span>
-                  <ChevronDown className="w-3 h-3 text-indigo-400" />
-                </motion.button>
+                  <Sliders className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <span>Presets</span>
+                  <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />
+                </button>
 
                 <AnimatePresence>
                   {isPresetsMenuOpen && (
                     <motion.div
-                      initial={{ opacity: 0, scale: 0.95, y: 5 }}
+                      initial={{ opacity: 0, scale: 0.96, y: 4 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95, y: 5 }}
-                      className="absolute right-0 mt-2 w-72 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-30 p-2 space-y-1.5 text-left"
+                      exit={{ opacity: 0, scale: 0.96, y: 4 }}
+                      transition={{ duration: 0.16 }}
+                      className="absolute right-0 mt-2 w-72 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl shadow-xl z-30 p-2 space-y-1 text-left"
                     >
-                      <div className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                      <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-hairline)]">
                         Choose Schedule Template
                       </div>
                       {ROUTINE_PRESETS.map((preset) => (
@@ -1104,12 +1097,12 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                           key={preset.id}
                           type="button"
                           onClick={() => handleApplyPreset(preset)}
-                          className="w-full flex items-start gap-2.5 p-2 text-xs font-medium text-slate-200 hover:bg-slate-800/90 rounded-xl transition-colors text-left"
+                          className="w-full flex items-start gap-2.5 p-2.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-inset)] rounded-xl transition-colors text-left"
                         >
                           <span className="text-base shrink-0 mt-0.5">{preset.icon}</span>
                           <div>
-                            <span className="font-bold text-slate-100 block">{preset.name}</span>
-                            <span className="text-[10px] text-slate-400 leading-tight block mt-0.5">{preset.description}</span>
+                            <span className="font-semibold text-[var(--text-primary)] block">{preset.name}</span>
+                            <span className="text-[11px] text-[var(--text-muted)] leading-tight block mt-0.5">{preset.description}</span>
                           </div>
                         </button>
                       ))}
@@ -1118,74 +1111,69 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 </AnimatePresence>
               </div>
 
-              {/* Copy Schedule to Target Date */}
-              <motion.button
+              <button
                 onClick={() => { playHapticClick('crisp'); setIsCopyModalOpen(true); }}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-300/80 dark:border-slate-700 transition-colors shadow-xs"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[var(--bg-inset)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] transition-colors"
                 title="Copy schedule to tomorrow or future dates"
               >
-                <Copy className="w-3.5 h-3.5 text-cyan-500" />
-                <span>Copy Schedule...</span>
-              </motion.button>
+                <Copy className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                <span>Copy...</span>
+              </button>
 
-              {/* Export / Sync Calendar Dropdown */}
               <div className="relative">
-                <motion.button
+                <button
                   id="btn-export-calendar-menu"
                   onClick={() => { playHapticClick('crisp'); setIsExportMenuOpen(!isExportMenuOpen); }}
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-300/80 dark:border-slate-700 transition-colors shadow-xs"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[var(--bg-inset)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] transition-colors"
                   title="Export or Sync schedule with calendar"
                 >
-                  <CalendarPlus className="w-3.5 h-3.5 text-cyan-500" />
+                  <CalendarPlus className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                   <span>Export</span>
-                  <ChevronDown className="w-3 h-3 text-slate-400" />
-                </motion.button>
+                  <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />
+                </button>
 
                 <AnimatePresence>
                   {isExportMenuOpen && (
                     <motion.div
-                      initial={{ opacity: 0, scale: 0.95, y: 5 }}
+                      initial={{ opacity: 0, scale: 0.96, y: 4 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95, y: 5 }}
-                      className="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-700 rounded-2xl shadow-xl z-30 p-1.5 space-y-1"
+                      exit={{ opacity: 0, scale: 0.96, y: 4 }}
+                      transition={{ duration: 0.16 }}
+                      className="absolute right-0 mt-2 w-56 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl shadow-xl z-30 p-1.5 space-y-1"
                     >
                       <button
                         type="button"
                         onClick={handleDownloadICS}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 rounded-xl transition-colors text-left"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-inset)] rounded-xl transition-colors text-left"
                       >
-                        <Download className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <Download className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
                         <div>
                           <span className="block font-semibold">Download .ICS File</span>
-                          <span className="text-[10px] text-slate-400">Google, Apple & Outlook</span>
+                          <span className="text-[10px] text-[var(--text-muted)]">Google, Apple & Outlook</span>
                         </div>
                       </button>
 
                       <button
                         type="button"
                         onClick={handleOpenGoogleCalendarWeb}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 rounded-xl transition-colors text-left"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-inset)] rounded-xl transition-colors text-left"
                       >
-                        <ExternalLink className="w-4 h-4 text-cyan-400 shrink-0" />
+                        <ExternalLink className="w-4 h-4 text-[var(--accent-amber)] shrink-0" />
                         <div>
                           <span className="block font-semibold">Google Calendar Web</span>
-                          <span className="text-[10px] text-slate-400">1-Click web creation</span>
+                          <span className="text-[10px] text-[var(--text-muted)]">1-Click web creation</span>
                         </div>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => { setIsExportMenuOpen(false); handleSyncAllToGCal(); }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 rounded-xl transition-colors text-left border-t border-slate-800"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-inset)] rounded-xl transition-colors text-left border-t border-[var(--border-hairline)]"
                       >
-                        <CalendarPlus className="w-4 h-4 text-indigo-400 shrink-0" />
+                        <CalendarPlus className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
                         <div>
                           <span className="block font-semibold">Direct OAuth Sync</span>
-                          <span className="text-[10px] text-slate-400">Google Account Sync</span>
+                          <span className="text-[10px] text-[var(--text-muted)]">Google Account Sync</span>
                         </div>
                       </button>
                     </motion.div>
@@ -1194,44 +1182,39 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
               </div>
 
               {safeTasks.length > 0 ? (
-                <motion.button
+                <button
                   id="btn-clear-routine-today"
                   onClick={() => handleOpenClearModal(currentDate, 'day')}
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-red-50 dark:bg-slate-800/80 dark:hover:bg-red-950/40 text-slate-700 hover:text-red-600 dark:text-slate-300 dark:hover:text-red-400 border border-slate-300/80 hover:border-red-200 dark:border-slate-700 dark:hover:border-red-900/50 transition-colors shadow-xs"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[var(--bg-inset)] hover:border-rose-500/40 text-[var(--text-secondary)] hover:text-rose-400 border border-[var(--border-hairline)] transition-colors"
                   title={`Clear schedule for ${activeDateFormatted} (0 plans)`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Clear Day</span>
-                </motion.button>
+                </button>
               ) : (
-                <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100/80 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/60 shadow-xs">
-                  <Check className="w-3 h-3 text-emerald-500" />
-                  <span>0 Plans (Clean Slate)</span>
+                <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-[var(--bg-inset)] text-[var(--text-muted)] border border-[var(--border-hairline)]">
+                  <Check className="w-3 h-3 text-[var(--accent-primary)]" />
+                  <span>Clean Slate</span>
                 </span>
               )}
 
-              {/* Star Focus Rating */}
-              <div className="flex items-center gap-1 pl-2 border-l border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-1 pl-2 border-l border-[var(--border-hairline)]">
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <motion.button
+                  <button
                     key={star}
                     id={`btn-star-rating-${star}`}
                     onClick={() => { playHapticClick('thock'); onUpdateRating(star); }}
-                    whileHover={{ scale: 1.25 }}
-                    whileTap={{ scale: 0.9 }}
-                    className="p-0.5 focus:outline-hidden"
+                    className="p-0.5 focus:outline-hidden transition-transform hover:scale-110"
                     title={`Rate day focus as ${star} star(s)`}
                   >
                     <Star
                       className={`w-4 h-4 transition-colors ${
                         star <= focusRating
-                          ? 'text-orange-400 fill-orange-400 drop-shadow-[0_0_4px_rgba(251,146,60,0.5)]'
-                          : 'text-slate-300 dark:text-slate-700'
+                          ? 'text-[var(--accent-amber)] fill-[var(--accent-amber)]'
+                          : 'text-[var(--border-strong)]'
                       }`}
                     />
-                  </motion.button>
+                  </button>
                 ))}
               </div>
             </div>
@@ -1242,16 +1225,16 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
       {/* Sync Status Banner */}
       {syncStatus && (
         <motion.div
-          initial={{ opacity: 0, y: -8 }}
+          initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          className="p-3 bg-cyan-500/10 border border-cyan-500/30 rounded-2xl text-cyan-400 text-xs font-semibold flex items-center justify-between"
+          exit={{ opacity: 0, y: -6 }}
+          className="p-3.5 bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/25 rounded-2xl text-[var(--accent-primary)] text-xs font-medium flex items-center justify-between"
         >
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 animate-spin text-cyan-400" />
+            <Sparkles className="w-4 h-4 animate-spin" />
             <span>{syncStatus}</span>
           </div>
-          <button onClick={() => setSyncStatus(null)} className="text-cyan-400/60 hover:text-cyan-400 text-xs">
+          <button onClick={() => setSyncStatus(null)} className="opacity-70 hover:opacity-100 text-xs">
             Dismiss
           </button>
         </motion.div>
@@ -1261,22 +1244,22 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
       {viewMode === 'day' ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Clock className="w-4 h-4 text-cyan-500" />
+            <h3 className="text-base font-display font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <Clock className="w-4 h-4 text-[var(--accent-primary)]" />
               <span>Scheduled Time Blocks for {activeDateFormatted}</span>
-              <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-mono tabular-nums px-2.5 py-0.5 rounded-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
                 {safeTasks.length} blocks
               </span>
             </h3>
 
             <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               onClick={() => {
                 setTargetDateForNewTask(currentDate);
                 setIsAddModalOpen(true);
               }}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow-md shadow-cyan-900/30 transition-all"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] shadow-xs transition-all"
             >
               <Plus className="w-4 h-4" />
               <span>Add Block</span>
@@ -1284,15 +1267,15 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
           </div>
 
           {safeTasks.length === 0 ? (
-            <div className="p-12 text-center border-2 border-dashed border-slate-300 dark:border-slate-800 rounded-3xl bg-slate-50/50 dark:bg-[#0b1329]/40 space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center mx-auto">
+            <div className="p-12 text-center border-2 border-dashed border-[var(--border-strong)] rounded-3xl bg-[var(--bg-inset)]/40 space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] flex items-center justify-center mx-auto">
                 <CalendarPlus className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
+                <h4 className="text-base font-display font-semibold text-[var(--text-primary)]">
                   {isFutureDate ? `No routine planned yet for ${activeDateFormatted}` : 'No scheduled blocks for this day'}
                 </h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1">
+                <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto mt-1">
                   {isFutureDate 
                     ? 'Start organizing your future day now. Clone your current routine or load an optimized productivity protocol.'
                     : 'Start fresh with a blank slate, load a structured routine preset, or copy your routine from another day.'}
@@ -1304,20 +1287,20 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     type="button"
                     onClick={() => {
                       if (onCopyDaySchedule) {
+                        playHapticClick('thock');
                         onCopyDaySchedule(todayDateStr, currentDate);
-                        triggerConfetti();
                       }
                     }}
-                    className="px-4 py-2 text-xs font-bold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 text-white rounded-xl shadow-md transition-all flex items-center gap-1.5"
+                    className="px-4 py-2 text-xs font-semibold bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-xl transition-colors flex items-center gap-1.5"
                   >
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                     <span>Clone Today's Routine</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setIsPresetsMenuOpen(true)}
-                  className="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl shadow-md transition-colors"
+                  className="px-4 py-2 text-xs font-semibold bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-xl transition-colors"
                 >
                   Load Routine Preset
                 </button>
@@ -1327,14 +1310,14 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     setTargetDateForNewTask(currentDate);
                     setIsAddModalOpen(true);
                   }}
-                  className="px-4 py-2 text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl shadow-md transition-colors"
+                  className="px-4 py-2 text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] rounded-xl transition-colors"
                 >
                   + Add First Block
                 </button>
               </div>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3 touch-pan-y day-planner-scroll">
               {safeTasks.map((task, index) => {
                 const catStyle = CATEGORY_COLORS[task.category] || CATEGORY_COLORS.deep_work;
                 const durationHours = calculateDurationHours(task.startTime, task.endTime);
@@ -1346,43 +1329,40 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 return (
                   <motion.div
                     key={task.id}
-                    layout
-                    initial={{ opacity: 0, y: 8 }}
+                    layout="position"
+                    initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                     draggable
                     onDragStart={() => handleDragStart(index)}
                     onDragOver={(e) => handleDragOver(e, index)}
                     onDragEnd={handleDragEnd}
-                    className={`relative p-4 rounded-2xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 overflow-hidden group ${
+                    className={`animated-list-item hardware-accelerated relative p-4 rounded-2xl border transition-colors duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 overflow-hidden group ${
                       draggedIndex === index ? 'opacity-40 scale-[0.98]' : 'opacity-100'
                     } ${
                       isActiveCurrentTime
-                        ? 'bg-emerald-500/10 dark:bg-emerald-950/40 border-emerald-400/80 ring-2 ring-emerald-400/40 shadow-[0_0_25px_rgba(16,185,129,0.25)]'
+                        ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)]/40'
                         : task.status === 'completed'
-                        ? 'bg-slate-50/60 dark:bg-[#0b1329]/40 border-slate-200/80 dark:border-slate-800/80 text-slate-400'
+                        ? 'bg-[var(--bg-inset)]/50 border-[var(--border-hairline)] text-[var(--text-muted)]'
                         : task.status === 'missed'
-                        ? 'bg-red-50/40 dark:bg-red-950/20 border-red-200 dark:border-red-900/40'
-                        : 'bg-white/90 dark:bg-[#0b1329]/80 backdrop-blur-md border-slate-200/90 dark:border-white/10 hover:border-cyan-400/60 dark:hover:border-cyan-500/50 shadow-xs'
+                        ? 'bg-rose-500/[0.06] border-rose-500/25'
+                        : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
                     }`}
                   >
-                    {isActiveCurrentTime && (
-                      <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-emerald-400 animate-pulse shadow-[0_0_12px_#10b981]" />
-                    )}
-
-                    <div className="flex items-center gap-3.5 w-full sm:w-auto pl-1">
-                      <div className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-cyan-500 transition-colors">
+                    <div className="flex items-center gap-3.5 w-full sm:w-auto">
+                      <div className="cursor-grab active:cursor-grabbing text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-colors">
                         <GripVertical className="w-4 h-4" />
                       </div>
 
                       {/* Time pill */}
                       <div 
                         onClick={() => handleOpenEditModal(task, currentDate)}
-                        className="cursor-pointer hover:border-cyan-400/60 dark:hover:border-cyan-500/60 flex flex-col items-center justify-center px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300 min-w-[110px] border border-slate-200 dark:border-slate-700/60 shadow-xs transition-colors"
+                        className="cursor-pointer hover:border-[var(--accent-primary)]/60 flex flex-col items-center justify-center px-3 py-1.5 rounded-xl bg-[var(--bg-inset)] font-mono tabular-nums text-xs font-semibold text-[var(--text-secondary)] min-w-[110px] border border-[var(--border-hairline)] transition-colors"
                         title="Click to edit timing"
                       >
                         <span>{task.startTime} – {task.endTime}</span>
-                        <span className="text-[10px] text-slate-600 dark:text-slate-400 font-normal">
+                        <span className="text-[10px] text-[var(--text-muted)] font-normal">
                           ({durationHours}h)
                         </span>
                       </div>
@@ -1400,26 +1380,36 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
                           <h4
                             onClick={() => handleOpenEditModal(task, currentDate)}
-                            className={`text-sm font-bold tracking-tight cursor-pointer hover:text-cyan-500 transition-colors ${
+                            className={`text-sm font-semibold tracking-tight cursor-pointer hover:text-[var(--accent-primary)] transition-colors ${
                               task.status === 'completed'
-                                ? 'line-through text-slate-400 dark:text-slate-500'
-                                : 'text-slate-900 dark:text-white'
+                                ? 'line-through text-[var(--text-muted)]'
+                                : 'text-[var(--text-primary)]'
                             }`}
                             title="Click to edit scheduled block"
                           >
                             {task.title}
                           </h4>
 
+                          {task.isAnchorBlock && (
+                            <span
+                              title="Locked Recurring Anchor Block — Non-negotiable discipline slot"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/30 text-[10px] font-bold"
+                            >
+                              <Lock className="w-2.5 h-2.5" />
+                              <span>Anchor Block</span>
+                            </span>
+                          )}
+
                           {isActiveCurrentTime && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-400/40 flex items-center gap-1 animate-pulse">
-                              <Radio className="w-2.5 h-2.5" /> Live Now
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30 flex items-center gap-1">
+                              <Radio className="w-2.5 h-2.5" /> Active
                             </span>
                           )}
 
                           {task.syncedToGCal && (
                             <span
                               title="Synced to Google Calendar"
-                              className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60 font-medium"
+                              className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/25 font-medium"
                             >
                               ✓ GCal
                             </span>
@@ -1429,7 +1419,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                         {task.notes && (
                           <p 
                             onClick={() => handleOpenEditModal(task, currentDate)}
-                            className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md cursor-pointer hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                            className="text-xs text-[var(--text-muted)] mt-1 max-w-md cursor-pointer hover:text-[var(--text-secondary)] transition-colors"
                             title="Click to edit notes"
                           >
                             {task.notes}
@@ -1438,13 +1428,13 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
                         {isActiveCurrentTime && (
                           <div className="mt-2 flex items-center gap-2 w-full max-w-xs">
-                            <div className="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                            <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-inset)] overflow-hidden">
                               <div
-                                className="h-full bg-gradient-to-r from-emerald-500 to-cyan-500 rounded-full transition-all duration-1000"
+                                className="h-full bg-[var(--accent-primary)] rounded-full transition-all duration-1000"
                                 style={{ width: `${timeProgress}%` }}
                               />
                             </div>
-                            <span className="text-[10px] font-mono text-emerald-400 font-bold">
+                            <span className="text-[10px] font-mono tabular-nums text-[var(--accent-primary)] font-bold">
                               {timeProgress}%
                             </span>
                           </div>
@@ -1459,7 +1449,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                           whileHover={{ scale: 1.05 }}
                           whileTap={{ scale: 0.95 }}
                           onClick={() => { playHapticClick('thock'); onOpenFocusTimer(task.id); }}
-                          className="p-2 rounded-xl text-slate-400 hover:text-cyan-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-[var(--bg-inset)] transition-colors"
                           title="Start Focus Session for this task"
                         >
                           <Play className="w-4 h-4" />
@@ -1471,12 +1461,12 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                         onChange={(e) => handleStatusChange(task.id, e.target.value as TaskStatus)}
                         className={`text-xs font-semibold px-2.5 py-1.5 rounded-xl border transition-colors cursor-pointer focus:outline-hidden ${
                           task.status === 'completed'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                            ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border-[var(--accent-primary)]/30'
                             : task.status === 'in_progress'
-                            ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 animate-pulse'
+                            ? 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border-[var(--accent-amber)]/30'
                             : task.status === 'missed'
-                            ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800'
-                            : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                            ? 'bg-rose-500/10 text-rose-500 border-rose-500/25'
+                            : 'bg-[var(--bg-inset)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
                         }`}
                       >
                         <option value="planned">Planned</option>
@@ -1487,7 +1477,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
                       <button
                         onClick={() => handleOpenEditModal(task, currentDate)}
-                        className="p-2 rounded-xl text-slate-400 hover:text-cyan-500 hover:bg-cyan-50 dark:hover:bg-cyan-950/40 transition-colors"
+                        className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-[var(--accent-primary-soft)] transition-colors"
                         title="Edit scheduled block details"
                       >
                         <Pencil className="w-4 h-4" />
@@ -1497,8 +1487,8 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                         onClick={() => handleSyncTaskToGCal(task)}
                         className={`p-2 rounded-xl transition-colors ${
                           task.syncedToGCal
-                            ? 'text-cyan-500 hover:text-cyan-600 bg-cyan-50 dark:bg-cyan-950/40'
-                            : 'text-slate-400 hover:text-cyan-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                            ? 'text-[var(--accent-primary)] bg-[var(--accent-primary-soft)]'
+                            : 'text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-[var(--bg-inset)]'
                         }`}
                         title={task.syncedToGCal ? 'Re-sync with Calendar' : 'Sync to Calendar'}
                       >
@@ -1507,7 +1497,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
                       <button
                         onClick={() => handleDeleteTask(task.id)}
-                        className="p-2 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                        className="p-2 rounded-xl text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
                         title="Delete task block"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1523,15 +1513,15 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
         /* 7-DAY WEEK SCHEDULE MATRIX VIEW */
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <CalendarDays className="w-4 h-4 text-cyan-500" />
+            <h3 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <CalendarDays className="w-4 h-4 text-[var(--accent-primary)]" />
               <span>7-Day Full Week Schedule Matrix</span>
             </h3>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handlePrevWeek}
-                className="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors flex items-center gap-1"
+                className="px-2.5 py-1 text-xs font-semibold bg-[var(--bg-inset)] hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-hairline)] rounded-lg transition-colors flex items-center gap-1"
               >
                 <ChevronsLeft className="w-3.5 h-3.5" />
                 <span>Prev Week</span>
@@ -1539,7 +1529,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
               <button
                 type="button"
                 onClick={handleNextWeek}
-                className="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors flex items-center gap-1"
+                className="px-2.5 py-1 text-xs font-semibold bg-[var(--bg-inset)] hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-hairline)] rounded-lg transition-colors flex items-center gap-1"
               >
                 <span>Next Week</span>
                 <ChevronsRight className="w-3.5 h-3.5" />
@@ -1551,23 +1541,23 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
             {weekDays.map((day) => (
               <div
                 key={day.dateStr}
-                className={`p-3 rounded-2xl border flex flex-col justify-between space-y-3 ${
+                className={`p-3 rounded-2xl border flex flex-col justify-between space-y-3 transition-colors ${
                   day.isSelected
-                    ? 'bg-slate-900/90 border-cyan-500/50 shadow-md ring-1 ring-cyan-500/30'
-                    : 'bg-slate-900/40 border-slate-800'
+                    ? 'bg-[var(--bg-surface)] border-[var(--accent-primary)]/50 shadow-sm ring-1 ring-[var(--accent-primary)]/20'
+                    : 'bg-[var(--bg-surface)]/70 border-[var(--border-hairline)]'
                 }`}
               >
-                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">{day.dayName}</span>
-                    <span className="text-sm font-extrabold text-white font-mono">{day.monthName} {day.dayNumber}</span>
+                    <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">{day.dayName}</span>
+                    <span className="text-sm font-extrabold text-[var(--text-primary)] font-mono tabular-nums">{day.monthName} {day.dayNumber}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     {day.tasks.length > 0 && (
                       <button
                         type="button"
                         onClick={() => handleOpenClearModal(day.dateStr, 'day')}
-                        className="p-1 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 transition-colors text-[10px]"
+                        className="p-1 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors text-[10px]"
                         title={`Clear routine for ${day.dayName} (0 plans)`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1583,7 +1573,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                         setTargetDateForNewTask(day.dateStr);
                         setIsAddModalOpen(true);
                       }}
-                      className="p-1 rounded-lg bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30 transition-colors text-[10px] font-bold"
+                      className="p-1 rounded-lg bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] hover:opacity-85 transition-opacity text-[10px] font-bold"
                       title={`Add block to ${day.dayName}`}
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -1594,7 +1584,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 <div className="space-y-1.5 min-h-[140px] flex-1">
                   {day.tasks.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center py-6">
-                      <span className="text-[11px] text-slate-500 italic">No blocks</span>
+                      <span className="text-[11px] text-[var(--text-muted)] italic">No blocks</span>
                       {day.isFuture && (
                         <button
                           type="button"
@@ -1603,7 +1593,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                             setTargetDateForNewTask(day.dateStr);
                             setIsAddModalOpen(true);
                           }}
-                          className="mt-2 text-[10px] font-bold text-cyan-400 hover:underline"
+                          className="mt-2 text-[10px] font-bold text-[var(--accent-primary)] hover:underline"
                         >
                           + Plan Day
                         </button>
@@ -1614,14 +1604,21 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                       return (
                         <div
                           key={t.id}
-                          className={`group/task relative p-2 rounded-xl border text-xs cursor-pointer transition-all ${
+                          className={`group/task relative p-2 rounded-xl border text-xs cursor-pointer transition-colors ${
                             t.status === 'completed'
-                              ? 'bg-slate-950/60 border-slate-800 text-slate-400'
-                              : 'bg-slate-800/80 border-slate-700 text-slate-200 hover:border-cyan-500/50'
+                              ? 'bg-[var(--bg-inset)]/60 border-[var(--border-hairline)] text-[var(--text-muted)]'
+                              : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                           }`}
                         >
-                          <div className="flex items-center justify-between text-[10px] font-mono text-cyan-400 mb-0.5">
-                            <span>{t.startTime} - {t.endTime}</span>
+                          <div className="flex items-center justify-between text-[10px] font-mono tabular-nums text-[var(--accent-primary)] mb-0.5">
+                            <span className="flex items-center gap-1">
+                              {t.isAnchorBlock && (
+                                <span title="Locked Anchor Block" className="inline-flex items-center">
+                                  <Lock className="w-2.5 h-2.5 text-[var(--accent-amber)]" />
+                                </span>
+                              )}
+                              <span>{t.startTime} - {t.endTime}</span>
+                            </span>
                             <div className="flex items-center gap-1">
                               <button
                                 type="button"
@@ -1629,15 +1626,23 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                                   e.stopPropagation();
                                   handleOpenEditModal(t, day.dateStr);
                                 }}
-                                className="opacity-0 group-hover/task:opacity-100 p-0.5 hover:text-white rounded transition-opacity"
+                                className="opacity-0 group-hover/task:opacity-100 p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded transition-opacity"
                                 title="Edit block"
                               >
                                 <Pencil className="w-2.5 h-2.5" />
                               </button>
-                              <span className={`w-1.5 h-1.5 rounded-full ${t.status === 'completed' ? 'bg-emerald-400' : 'bg-cyan-400'}`} />
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  t.status === 'completed'
+                                    ? 'bg-[var(--accent-primary)]'
+                                    : t.isAnchorBlock
+                                      ? 'bg-[var(--accent-amber)]'
+                                      : 'bg-[var(--text-muted)]'
+                                }`}
+                              />
                             </div>
                           </div>
-                          <p 
+                          <p
                             onClick={() => {
                               handleOpenEditModal(t, day.dateStr);
                             }}
@@ -1661,7 +1666,9 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     }
                   }}
                   className={`w-full py-1 text-[10px] font-bold rounded-lg text-center transition-colors ${
-                    day.isSelected ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    day.isSelected
+                      ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                      : 'bg-[var(--bg-inset)] text-[var(--text-secondary)] border border-[var(--border-hairline)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {day.isSelected ? 'Active Day' : 'Switch to Day'}
@@ -1675,20 +1682,21 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
       {/* 5. ADD TASK MODAL WITH TARGET DATE SELECTION */}
       <AnimatePresence>
         {isAddModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+          <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-sm overflow-y-auto">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="modal-content bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+                <h3 className="text-lg font-display font-semibold text-[var(--text-primary)]">
                   Add Time Block
                 </h3>
                 <button
                   onClick={() => setIsAddModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm font-semibold p-1"
+                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)] text-sm font-semibold p-1"
                 >
                   ✕
                 </button>
@@ -1697,7 +1705,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
               <form onSubmit={handleAddTask} className="space-y-4">
                 {/* Target Date Selector */}
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                     Scheduled Target Date
                   </label>
                   <input
@@ -1705,12 +1713,12 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     required
                     value={targetDateForNewTask}
                     onChange={(e) => setTargetDateForNewTask(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500 font-mono"
+                    className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-sm focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40 font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                     Block Title
                   </label>
                   <input
@@ -1719,18 +1727,18 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     placeholder="e.g. Deep Work: System Architecture"
                     value={newTaskTitle}
                     onChange={(e) => setNewTaskTitle(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] text-sm focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                     Category
                   </label>
                   <select
                     value={newTaskCategory}
                     onChange={(e) => setNewTaskCategory(e.target.value as TaskCategory)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-sm focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40"
                   >
                     <option value="deep_work">Deep Work</option>
                     <option value="study">Study</option>
@@ -1742,7 +1750,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                       Start Time
                     </label>
                     <input
@@ -1750,11 +1758,11 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                       required
                       value={newStartTime}
                       onChange={(e) => setNewStartTime(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                       End Time
                     </label>
                     <input
@@ -1762,13 +1770,13 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                       required
                       value={newEndTime}
                       onChange={(e) => setNewEndTime(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                     Notes (Optional)
                   </label>
                   <textarea
@@ -1776,23 +1784,45 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     value={newTaskNotes}
                     onChange={(e) => setNewTaskNotes(e.target.value)}
                     rows={2}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] text-sm focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                {/* Recurring Anchor Block Toggle */}
+                <div className="p-3.5 rounded-xl bg-[var(--accent-amber-soft)] border border-[var(--accent-amber)]/30 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--accent-amber)]/15 text-[var(--accent-amber)] flex items-center justify-center shrink-0">
+                      <Lock className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold text-[var(--text-primary)] block">
+                        Recurring Anchor Block
+                      </span>
+                      <span className="text-[10px] text-[var(--text-muted)] block leading-tight">
+                        Locks as a non-negotiable discipline slot with high-contrast anchor badge
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={newIsAnchorBlock}
+                    onChange={(e) => setNewIsAnchorBlock(e.target.checked)}
+                    className="w-4 h-4 accent-[var(--accent-amber)] rounded cursor-pointer shrink-0"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--border-hairline)]">
                   <button
                     type="button"
                     onClick={() => setIsAddModalOpen(false)}
-                    className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl"
+                    className="px-4 py-2 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-xl transition-colors"
                   >
                     Cancel
                   </button>
                   <motion.button
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
+                    whileTap={{ scale: 0.98 }}
                     type="submit"
-                    className="px-4 py-2 text-xs font-semibold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-600 text-white rounded-xl shadow-md shadow-cyan-500/20"
+                    className="px-4 py-2 text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] rounded-xl transition-colors"
                   >
                     Save Time Block
                   </motion.button>
@@ -1804,23 +1834,24 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
         {/* EDIT SCHEDULED TASK MODAL */}
         {editingTask && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 backdrop-blur-sm overflow-y-auto">
+          <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-sm overflow-y-auto">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-lg p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="modal-content bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl w-full max-w-lg p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center border border-cyan-500/30 shadow-xs">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] flex items-center justify-center border border-[var(--accent-primary)]/25">
                     <Pencil className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-base sm:text-lg font-display font-semibold text-[var(--text-primary)]">
                       Edit Scheduled Block
                     </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[11px] text-[var(--text-muted)]">
                       Update timing, category, notes, or relocate to another day
                     </p>
                   </div>
@@ -1828,7 +1859,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 <button
                   type="button"
                   onClick={handleCloseEditModal}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm font-semibold p-1"
+                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)] text-sm font-semibold p-1"
                 >
                   ✕
                 </button>
@@ -1837,7 +1868,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
               <form onSubmit={handleSaveEditedTask} className="space-y-4">
                 {/* Target Scheduled Date */}
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                     Scheduled Date
                   </label>
                   <input
@@ -1845,10 +1876,10 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     required
                     value={editTargetDate}
                     onChange={(e) => setEditTargetDate(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500 font-mono"
+                    className="w-full px-3.5 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-sm focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40 font-mono"
                   />
                   {editTargetDate !== editingOriginDate && (
-                    <p className="text-[10px] text-amber-500 dark:text-amber-400 mt-1 flex items-center gap-1">
+                    <p className="text-[10px] text-[var(--accent-amber)] mt-1 flex items-center gap-1">
                       <AlertCircle className="w-3 h-3" />
                       Will be moved from {formatYMDToDisplay(editingOriginDate)} to {formatYMDToDisplay(editTargetDate)}
                     </p>
@@ -1857,7 +1888,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
                 {/* Title */}
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                     Block Title
                   </label>
                   <input
@@ -1866,7 +1897,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     placeholder="e.g. C++ programming"
                     value={editTaskTitle}
                     onChange={(e) => setEditTaskTitle(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40"
                     autoFocus
                   />
                 </div>
@@ -1874,13 +1905,13 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 {/* Category & Status in 2 columns */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                       Category
                     </label>
                     <select
                       value={editTaskCategory}
                       onChange={(e) => setEditTaskCategory(e.target.value as TaskCategory)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500 font-medium"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-sm focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40 font-medium"
                     >
                       <option value="deep_work">Deep Work</option>
                       <option value="study">Study</option>
@@ -1891,13 +1922,13 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                       Status
                     </label>
                     <select
                       value={editTaskStatus}
                       onChange={(e) => setEditTaskStatus(e.target.value as TaskStatus)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500 font-medium"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-sm focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40 font-medium"
                     >
                       <option value="planned">Planned</option>
                       <option value="in_progress">In Progress</option>
@@ -1910,16 +1941,16 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 {/* Time Range with Live Calculated Duration */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400">
+                    <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)]">
                       Time Slot
                     </label>
-                    <span className="text-xs font-mono font-bold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-md border border-cyan-500/20">
+                    <span className="text-xs font-mono tabular-nums font-bold text-[var(--accent-primary)] bg-[var(--accent-primary-soft)] px-2 py-0.5 rounded-md border border-[var(--accent-primary)]/20">
                       Duration: {calculateDurationHours(editStartTime, editEndTime)}h
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">
+                      <label className="block text-[10px] text-[var(--text-muted)] mb-0.5">
                         Start Time
                       </label>
                       <input
@@ -1927,11 +1958,11 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                         required
                         value={editStartTime}
                         onChange={(e) => setEditStartTime(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">
+                      <label className="block text-[10px] text-[var(--text-muted)] mb-0.5">
                         End Time
                       </label>
                       <input
@@ -1939,7 +1970,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                         required
                         value={editEndTime}
                         onChange={(e) => setEditEndTime(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40"
                       />
                     </div>
                   </div>
@@ -1947,7 +1978,7 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
                 {/* Notes / Description */}
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                     Notes & Deliverables (Optional)
                   </label>
                   <textarea
@@ -1955,16 +1986,39 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     value={editTaskNotes}
                     onChange={(e) => setEditTaskNotes(e.target.value)}
                     rows={3}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] text-sm focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40"
+                  />
+                </div>
+
+                {/* Recurring Anchor Block Toggle */}
+                <div className="p-3.5 rounded-xl bg-[var(--accent-amber-soft)] border border-[var(--accent-amber)]/30 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--accent-amber)]/15 text-[var(--accent-amber)] flex items-center justify-center shrink-0">
+                      <Lock className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold text-[var(--text-primary)] block">
+                        Recurring Anchor Block
+                      </span>
+                      <span className="text-[10px] text-[var(--text-muted)] block leading-tight">
+                        Locks as a non-negotiable discipline slot with high-contrast anchor badge
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={editIsAnchorBlock}
+                    onChange={(e) => setEditIsAnchorBlock(e.target.checked)}
+                    className="w-4 h-4 accent-[var(--accent-amber)] rounded cursor-pointer shrink-0"
                   />
                 </div>
 
                 {/* Modal Footer Controls */}
-                <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--border-hairline)]">
                   <button
                     type="button"
                     onClick={handleDeleteFromEditModal}
-                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-500/10 rounded-xl transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                     <span>Delete Block</span>
@@ -1974,15 +2028,14 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     <button
                       type="button"
                       onClick={handleCloseEditModal}
-                      className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl transition-colors"
+                      className="px-4 py-2 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <motion.button
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.97 }}
+                      whileTap={{ scale: 0.98 }}
                       type="submit"
-                      className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-600 text-white rounded-xl shadow-md shadow-cyan-500/20"
+                      className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] rounded-xl transition-colors"
                     >
                       <Check className="w-4 h-4" />
                       <span>Save Changes</span>
@@ -1996,43 +2049,44 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
         {/* 6. COPY DAY SCHEDULE MODAL */}
         {isCopyModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+          <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl"
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="modal-content bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Copy className="w-4 h-4 text-cyan-500" />
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+                <h4 className="text-base font-display font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                  <Copy className="w-4 h-4 text-[var(--accent-primary)]" />
                   Copy Routine Schedule
                 </h4>
                 <button
                   onClick={() => setIsCopyModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-200 text-sm"
+                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)] text-sm"
                 >
                   ✕
                 </button>
               </div>
 
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Copy all {safeTasks.length} time blocks from <strong className="text-cyan-400 font-semibold">{activeDateFormatted}</strong> to upcoming dates:
+              <p className="text-xs text-[var(--text-secondary)]">
+                Copy all {safeTasks.length} time blocks from <strong className="text-[var(--accent-primary)] font-semibold">{activeDateFormatted}</strong> to upcoming dates:
               </p>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1.5">
                     Select Target Strategy
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => setCopyToMultipleDays('single')}
-                      className={`p-2 rounded-xl text-xs font-semibold border transition-all ${
+                      className={`p-2 rounded-xl text-xs font-semibold border transition-colors ${
                         copyToMultipleDays === 'single'
-                          ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 shadow-xs'
-                          : 'bg-slate-800/80 border-slate-700 text-slate-400'
+                          ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)]/50 text-[var(--accent-primary)]'
+                          : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       Single Date
@@ -2040,10 +2094,10 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setCopyToMultipleDays('workdays')}
-                      className={`p-2 rounded-xl text-xs font-semibold border transition-all ${
+                      className={`p-2 rounded-xl text-xs font-semibold border transition-colors ${
                         copyToMultipleDays === 'workdays'
-                          ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 shadow-xs'
-                          : 'bg-slate-800/80 border-slate-700 text-slate-400'
+                          ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)]/50 text-[var(--accent-primary)]'
+                          : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       Next 5 Workdays
@@ -2051,10 +2105,10 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setCopyToMultipleDays('weekend')}
-                      className={`p-2 rounded-xl text-xs font-semibold border transition-all ${
+                      className={`p-2 rounded-xl text-xs font-semibold border transition-colors ${
                         copyToMultipleDays === 'weekend'
-                          ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 shadow-xs'
-                          : 'bg-slate-800/80 border-slate-700 text-slate-400'
+                          ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)]/50 text-[var(--accent-primary)]'
+                          : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       Next Weekend
@@ -2064,31 +2118,31 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
                 {copyToMultipleDays === 'single' && (
                   <div>
-                    <label className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1">
                       Destination Target Date
                     </label>
                     <input
                       type="date"
                       value={copyTargetDate}
                       onChange={(e) => setCopyTargetDate(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-primary)] text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]/40"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-hairline)]">
                 <button
                   type="button"
                   onClick={() => setIsCopyModalOpen(false)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-inset)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmCopySchedule}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow-md shadow-cyan-900/40"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] transition-colors"
                 >
                   {copyToMultipleDays === 'single' ? 'Copy Routine' : 'Copy to Selected Days'}
                 </button>
@@ -2099,39 +2153,40 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
 
         {/* 7. CLEAR DAY ROUTINE CONFIRMATION MODAL */}
         {isClearModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+          <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl"
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="modal-content bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl"
             >
-              <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h4 className="text-base font-display font-semibold text-[var(--text-primary)] flex items-center gap-2">
                 <Trash2 className="w-4 h-4 text-red-500" />
                 {clearScope === 'all'
                   ? 'Clear All Day-Wise Routines (0 Plans)?'
                   : `Clear Routine for ${formatYMDToDisplay(clearTargetDate || currentDate)}?`}
               </h4>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-[var(--text-secondary)]">
                 {clearScope === 'all'
                   ? 'This will wipe all scheduled time blocks across all dates, resetting every day to 0 plans.'
                   : `This will remove all scheduled time blocks for ${clearTargetDate || currentDate}, leaving exactly 0 plans.`}
-                {' '}<strong className="text-emerald-600 dark:text-emerald-400 font-semibold">Habits, 365-day heatmaps, and warrior XP will remain 100% safe.</strong>
+                {' '}<strong className="text-[var(--accent-primary)] font-semibold">Habits and 365-day heatmaps will remain 100% safe.</strong>
               </p>
 
               {/* Scope Switcher */}
               <div className="pt-1">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                   Clear Scope
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setClearScope('day')}
-                    className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition-all text-center ${
+                    className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition-colors text-center ${
                       clearScope === 'day'
-                        ? 'bg-red-500/15 border-red-500/50 text-red-600 dark:text-red-400 ring-1 ring-red-500/30'
-                        : 'bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                        ? 'bg-red-500/15 border-red-500/50 text-red-500 ring-1 ring-red-500/30'
+                        : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)]'
                     }`}
                   >
                     This Day Only
@@ -2139,10 +2194,10 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setClearScope('all')}
-                    className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition-all text-center ${
+                    className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition-colors text-center ${
                       clearScope === 'all'
-                        ? 'bg-red-500/15 border-red-500/50 text-red-600 dark:text-red-400 ring-1 ring-red-500/30'
-                        : 'bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                        ? 'bg-red-500/15 border-red-500/50 text-red-500 ring-1 ring-red-500/30'
+                        : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)]'
                     }`}
                   >
                     All Days (0 Plans)
@@ -2150,18 +2205,18 @@ export const RoutineView: React.FC<RoutineViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-hairline)]">
                 <button
                   type="button"
                   onClick={() => setIsClearModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-inset)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmClearRoutine}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700 shadow-sm transition-colors"
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition-colors"
                 >
                   {clearScope === 'all' ? 'Clear All Days' : 'Clear Day Schedule'}
                 </button>

@@ -38,6 +38,8 @@ export interface AchievementBadge {
   requirement: string;
 }
 
+export type HabitCompletionState = boolean | 'full' | 'no_zero';
+
 export interface RoutineTask {
   id: string;
   title: string;
@@ -48,6 +50,8 @@ export interface RoutineTask {
   notes?: string;
   syncedToGCal?: boolean;
   gcalEventId?: string;
+  isAnchorBlock?: boolean; // Locked Recurring Anchor Time-Block
+  isLocked?: boolean;
 }
 
 export interface HabitItem {
@@ -57,10 +61,12 @@ export interface HabitItem {
   targetDays: number; // e.g. 26 out of 31
   color: string; // Tailwind color class or hex
   description?: string;
+  triggerAnchor?: string; // Trigger-Based Habit Stacking anchor (e.g. "After morning shower ➔")
+  noZeroBaseline?: string; // Minimum fallback micro-action (e.g. "5 mins / 5 reps")
 }
 
 export interface DayHabitState {
-  [dayNumber: number]: boolean; // 1 to 31 -> completed
+  [dayNumber: number]: HabitCompletionState; // boolean | 'full' | 'no_zero'
 }
 
 export interface MonthHabitRecord {
@@ -148,6 +154,33 @@ export interface AppState {
   gcalEmail?: string | null;
   currentUser?: UserProfile | null;
   timezoneId?: string;
+  deskpadTasks?: { [dateString: string]: DeskpadTask[] };
+  retrospectives?: { [dateString: string]: NightlyRetrospective };
+}
+
+export interface DeskpadTask {
+  id: string;
+  text: string;
+  completed: boolean;
+  createdAt?: string;
+}
+
+export interface SkillAuditProject {
+  id: string;
+  name: string;
+  category?: string;
+  demand: number; // 0 - 100
+  monetization: number; // 0 - 100
+  scalability: number; // 0 - 100
+  sustainability: number; // 0 - 100
+}
+
+export interface NightlyRetrospective {
+  date: string;
+  learned: string;
+  leaked: string;
+  tomorrowTasks: string[];
+  completedAt?: string;
 }
 
 export interface ChatMessage {

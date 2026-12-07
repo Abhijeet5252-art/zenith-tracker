@@ -19,21 +19,21 @@ import {
   Waves, 
   CloudRain, 
   Activity, 
-  Zap,
-  Target,
-  Sliders,
-  Radio,
-  Headphones,
-  ExternalLink,
-  Star,
-  History,
-  Check,
-  Download,
-  ChevronDown,
-  ChevronUp,
-  FileSpreadsheet
+  Zap, 
+  Target, 
+  Sliders, 
+  Radio, 
+  Headphones, 
+  ExternalLink, 
+  Star, 
+  History, 
+  Check, 
+  Download, 
+  ChevronDown, 
+  ChevronUp, 
+  FileSpreadsheet,
+  Anchor
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { formatSeconds, formatTime12h } from '../lib/utils';
 import { 
   playCompletionChime, 
@@ -42,6 +42,7 @@ import {
   AmbientMixState
 } from '../services/soundService';
 import { TiltCard } from './motion/TiltCard';
+import { MomentumFlowModal } from './MomentumFlowModal';
 
 interface FocusTimerViewProps {
   tasks: RoutineTask[];
@@ -73,6 +74,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
   const [durationMinutes, setDurationMinutes] = useState<number>(25);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(25 * 60);
   const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [isMomentumModalOpen, setIsMomentumModalOpen] = useState<boolean>(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string>(
     initialTaskId || (safeTasks.find(t => t.status === 'in_progress')?.id || safeTasks[0]?.id || '')
   );
@@ -97,6 +99,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const pipCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const pipVideoRef = useRef<HTMLVideoElement | null>(null);
+  const timerWorkerRef = useRef<Worker | null>(null);
 
   // Sync selected task if initialTaskId changes
   useEffect(() => {
@@ -113,34 +116,113 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
     setDurationMinutes(minutes);
     setRemainingSeconds(minutes * 60);
     setStopwatchSeconds(0);
+    timerWorkerRef.current?.postMessage({ command: 'reset' });
   };
 
-  // Timer Tick effect
+  // Background Web Worker Initialization for Rock-Solid Accuracy off the UI thread
   useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
+    let worker: Worker | null = null;
+    try {
+      worker = new Worker(new URL('../workers/timerWorker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = (e: MessageEvent) => {
+        const { type } = e.data || {};
+        if (type === 'tick') {
+          if (mode === 'stopwatch') {
+            setStopwatchSeconds((prev) => prev + 1);
+          } else {
+            setRemainingSeconds((prev) => {
+              if (prev <= 1) {
+                handleSessionComplete();
+                return 0;
+              }
+              return prev - 1;
+            });
+          }
+        }
+      };
+      timerWorkerRef.current = worker;
+    } catch (err) {
+      console.warn('Worker initialization note (using interval backup):', err);
+    }
+
+    return () => {
+      if (worker) {
+        worker.terminate();
+        timerWorkerRef.current = null;
+      }
+    };
+  }, [mode, durationMinutes, selectedTaskId]);
+
+  // Command Worker when isRunning or mode changes + interval fallback if worker fails
+  useEffect(() => {
+    let fallbackInterval: NodeJS.Timeout | null = null;
 
     if (isRunning) {
-      if (mode === 'stopwatch') {
-        interval = setInterval(() => {
-          setStopwatchSeconds((prev) => prev + 1);
-        }, 1000);
+      if (timerWorkerRef.current) {
+        timerWorkerRef.current.postMessage({
+          command: 'start',
+          mode: mode === 'stopwatch' ? 'stopwatch' : 'countdown',
+        });
       } else {
-        interval = setInterval(() => {
-          setRemainingSeconds((prev) => {
-            if (prev <= 1) {
-              handleSessionComplete();
-              return 0;
-            }
-            return prev - 1;
-          });
+        // Fallback interval
+        fallbackInterval = setInterval(() => {
+          if (mode === 'stopwatch') {
+            setStopwatchSeconds((prev) => prev + 1);
+          } else {
+            setRemainingSeconds((prev) => {
+              if (prev <= 1) {
+                handleSessionComplete();
+                return 0;
+              }
+              return prev - 1;
+            });
+          }
         }, 1000);
+      }
+    } else {
+      if (timerWorkerRef.current) {
+        timerWorkerRef.current.postMessage({ command: 'pause' });
       }
     }
 
     return () => {
-      if (interval) clearInterval(interval);
+      if (fallbackInterval) clearInterval(fallbackInterval);
     };
   }, [isRunning, mode, durationMinutes, selectedTaskId]);
+
+  // Lock-screen Android mediaSession Integration
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+      try {
+        const active = safeTasks.find((t) => t.id === selectedTaskId);
+        const taskName = active?.title || (mode === 'pomodoro' ? 'Deep Work Focus' : 'Zenith Stopwatch');
+        const timeStr = mode === 'stopwatch' ? formatSeconds(stopwatchSeconds) : formatSeconds(remainingSeconds);
+
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: `${timeStr} — ${taskName}`,
+          artist: 'Zenith Discipline OS',
+          album: isRunning ? 'Focus Engine (Active)' : 'Focus Engine (Paused)',
+          artwork: [
+            { src: '/icon.svg', sizes: '512x512', type: 'image/svg+xml' },
+          ],
+        });
+
+        navigator.mediaSession.playbackState = isRunning ? 'playing' : 'paused';
+
+        navigator.mediaSession.setActionHandler('play', () => {
+          setIsRunning(true);
+        });
+        navigator.mediaSession.setActionHandler('pause', () => {
+          setIsRunning(false);
+        });
+        navigator.mediaSession.setActionHandler('stop', () => {
+          setIsRunning(false);
+        });
+      } catch (err) {
+        console.warn('MediaSession handler note:', err);
+      }
+    }
+  }, [isRunning, remainingSeconds, stopwatchSeconds, mode, selectedTaskId, safeTasks]);
 
   // Ambient sound mixer sync
   useEffect(() => {
@@ -216,12 +298,6 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
     soundMixer.stop();
     playCompletionChime();
 
-    confetti({
-      particleCount: 120,
-      spread: 80,
-      origin: { y: 0.6 },
-    });
-
     setCompletedSessions((prev) => prev + 1);
 
     const sessionMins = durationMinutes > 0 ? durationMinutes : Math.max(1, Math.round(stopwatchSeconds / 60));
@@ -267,6 +343,9 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
       );
       onUpdateTasks(updated);
     }
+
+    // Automatically open 15-Min Momentum Flow mini-checklist before entering rest break
+    setIsMomentumModalOpen(true);
   };
 
   const handleTogglePlay = () => {
@@ -277,6 +356,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
   const handleReset = () => {
     playHapticClick('crisp');
     setIsRunning(false);
+    timerWorkerRef.current?.postMessage({ command: 'reset' });
     if (mode === 'stopwatch') {
       setStopwatchSeconds(0);
     } else {
@@ -296,7 +376,6 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
       t.id === selectedTaskId ? { ...t, status: 'completed' as const } : t
     );
     onUpdateTasks(updated);
-    confetti({ particleCount: 60, spread: 50, origin: { y: 0.7 } });
   };
 
   const toggleFullscreen = () => {
@@ -483,131 +562,118 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
 
       {/* Header Banner */}
       <TiltCard
-        tiltIntensity={6}
-        glowBorder={true}
-        glowColor="cyan"
+        tiltIntensity={0}
         highContrast={highContrast}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 via-indigo-600 to-sky-500 flex items-center justify-center text-white shadow-lg shadow-cyan-500/25">
-              <Brain className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/25 flex items-center justify-center text-[var(--accent-primary)]">
+              <Brain className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  Focus Engine & Soundscapes
+              <div className="flex items-center gap-2.5">
+                <h2 className="font-display text-xl font-medium text-[var(--text-primary)] tracking-tight">
+                  Focus Engine &amp; Soundscapes
                 </h2>
                 {isRunning && (
-                  <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 animate-pulse">
-                    <Activity className="w-3 h-3" /> Live
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)]">
+                    <Activity className="w-3.5 h-3.5" /> Active
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Procedural multi-track audio mixer, 40Hz binaural beats, and Picture-in-Picture floating mini timer.
+              <p className="text-xs text-[var(--text-muted)]">
+                Procedural multi-track audio mixer, 40Hz binaural beats, and Picture-in-Picture timer.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
-            {/* Pop-Out Picture-in-Picture Button */}
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              onClick={() => { playHapticClick('thock'); setIsMomentumModalOpen(true); }}
+              className="px-3.5 py-2 rounded-xl bg-[var(--accent-amber-soft)] border border-[var(--accent-amber)]/30 text-[var(--accent-amber)] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              title="Open 15-Min Momentum Flow task batching drawer"
+            >
+              <Zap className="w-3.5 h-3.5 fill-current" />
+              <span>Momentum Flow</span>
+            </button>
+
+            <button
               onClick={handlePopOutPiP}
-              className={`px-3.5 py-2 rounded-2xl border text-xs font-bold flex items-center gap-2 transition-all shadow-sm ${
+              className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors ${
                 isPipActive
-                  ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-cyan-500/20'
-                  : 'bg-slate-100 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-cyan-500'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-[var(--accent-primary)]'
+                  : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
               }`}
-              title="Pop-out floating timer (PiP) to keep countdown visible over other apps"
+              title="Pop-out floating timer (PiP)"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>{isPipActive ? 'PiP Timer Active' : 'Pop-out Floating Timer (PiP)'}</span>
-            </motion.button>
+              <span>{isPipActive ? 'PiP Active' : 'Floating Timer (PiP)'}</span>
+            </button>
 
-            <div className="px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs font-semibold flex items-center gap-2">
-              <Flame className="w-4 h-4 text-orange-500 fill-orange-500" />
-              <span className="text-slate-600 dark:text-slate-300">
-                Completed: <strong className="text-cyan-600 dark:text-cyan-400 font-mono">{completedSessions}</strong>
+            <div className="px-3.5 py-2 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs font-medium flex items-center gap-2">
+              <Flame className="w-3.5 h-3.5 text-[var(--accent-amber)] fill-current" />
+              <span className="text-[var(--text-muted)]">
+                Completed: <strong className="text-[var(--text-primary)] font-mono tabular-nums">{completedSessions}</strong>
               </span>
             </div>
 
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
+            <button
               onClick={toggleFullscreen}
-              className="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-cyan-500 transition-colors"
+              className="p-2.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
               title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Zen Mode'}
             >
               {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-            </motion.button>
+            </button>
           </div>
         </div>
       </TiltCard>
 
       {/* Main Focus Control Board */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Timer Dial & Controls */}
-        <div className="lg:col-span-7 p-8 rounded-3xl bg-white/80 dark:bg-[#0b1329]/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 shadow-xl flex flex-col items-center justify-center relative overflow-hidden">
-          {/* Ambient Glow */}
-          <div
-            className={`absolute w-72 h-72 rounded-full blur-3xl -z-10 transition-opacity duration-700 pointer-events-none select-none ${
-              isRunning ? 'bg-cyan-500/20 opacity-100' : 'bg-indigo-500/10 opacity-30'
-            }`}
-          />
-
+        <div className="lg:col-span-7 p-8 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col items-center justify-center relative overflow-hidden">
           {/* Mode Selector Tabs */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-8 p-1.5 bg-slate-100 dark:bg-slate-900/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 max-w-full">
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
+          <div className="flex flex-wrap items-center justify-center gap-1.5 mb-8 p-1.5 bg-[var(--bg-inset)] rounded-2xl border border-[var(--border-hairline)] max-w-full">
+            <button
               onClick={() => handleModeSelect('pomodoro', 25)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 ${
                 mode === 'pomodoro' && durationMinutes === 25
-                  ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-md shadow-cyan-500/20'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Zap className="w-3.5 h-3.5" /> 25m Focus
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
+            </button>
+            <button
               onClick={() => handleModeSelect('pomodoro', 50)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 ${
                 mode === 'pomodoro' && durationMinutes === 50
-                  ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-md shadow-cyan-500/20'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Brain className="w-3.5 h-3.5" /> 50m Deep Work
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
+            </button>
+            <button
               onClick={() => handleModeSelect('short_break', 5)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 ${
                 mode === 'short_break'
-                  ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Coffee className="w-3.5 h-3.5" /> 5m Break
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
+            </button>
+            <button
               onClick={() => handleModeSelect('stopwatch', 0)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 ${
                 mode === 'stopwatch'
-                  ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Clock className="w-3.5 h-3.5" /> Stopwatch
-            </motion.button>
+            </button>
           </div>
 
           {/* Circular Countdown Ring */}
@@ -617,34 +683,34 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                 cx="160"
                 cy="160"
                 r={radius}
-                stroke="currentColor"
+                stroke="var(--bg-inset)"
                 strokeWidth="10"
-                className="text-slate-100 dark:text-slate-800/80 fill-none"
+                className="fill-none"
               />
               <circle
                 cx="160"
                 cy="160"
                 r={radius}
-                stroke="currentColor"
+                stroke="var(--accent-primary)"
                 strokeWidth="10"
                 strokeDasharray={2 * Math.PI * radius}
                 strokeDashoffset={strokeDashoffset}
                 strokeLinecap="round"
-                className="text-cyan-500 dark:text-cyan-400 transition-all duration-1000 ease-out fill-none drop-shadow-[0_0_12px_rgba(6,182,212,0.5)]"
+                className="transition-all duration-1000 ease-out fill-none"
               />
             </svg>
 
             {/* Center Content */}
             <div className="absolute flex flex-col items-center justify-center text-center">
-              <span className="font-mono text-5xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight">
+              <span className="font-mono tabular-nums text-5xl sm:text-6xl font-semibold text-[var(--text-primary)] tracking-tight">
                 {timeDisplay}
               </span>
-              <span className="text-xs font-semibold uppercase tracking-widest text-slate-400 mt-2">
+              <span className="text-xs font-medium uppercase tracking-widest text-[var(--text-muted)] mt-2">
                 {isRunning ? (mode === 'stopwatch' ? 'Elapsed' : 'Remaining') : 'Paused'}
               </span>
 
               {activeTask && (
-                <div className="mt-3 max-w-[200px] truncate px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/90 text-[11px] font-bold text-cyan-600 dark:text-cyan-300">
+                <div className="mt-3 max-w-[200px] truncate px-3 py-1 rounded-lg bg-[var(--bg-inset)] text-[11px] font-semibold text-[var(--accent-primary)]">
                   {activeTask.title}
                 </div>
               )}
@@ -652,15 +718,13 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
           </div>
 
           {/* Primary Action Buttons */}
-          <div className="flex items-center gap-4 mt-6">
-            <motion.button
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.92 }}
+          <div className="flex items-center gap-3.5 mt-6">
+            <button
               onClick={handleTogglePlay}
-              className={`px-8 py-4 rounded-2xl font-bold text-sm flex items-center gap-2.5 shadow-xl transition-all ${
+              className={`px-8 py-3.5 rounded-xl font-semibold text-sm flex items-center gap-2.5 transition-colors ${
                 isRunning
-                  ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/30'
-                  : 'bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 text-white shadow-cyan-500/30'
+                  ? 'bg-[var(--accent-amber)] text-[#0d0f0e]'
+                  : 'bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)]'
               }`}
             >
               {isRunning ? (
@@ -674,28 +738,24 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                   <span>Start Focus Session</span>
                 </>
               )}
-            </motion.button>
+            </button>
 
-            <motion.button
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.92 }}
+            <button
               onClick={handleReset}
-              className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700 transition-colors shadow-sm"
+              className="p-3.5 rounded-xl bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors"
               title="Reset Timer"
             >
               <RotateCcw className="w-5 h-5" />
-            </motion.button>
+            </button>
 
             {mode !== 'stopwatch' && (
-              <motion.button
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.92 }}
+              <button
                 onClick={handleAddFiveMinutes}
-                className="px-4 py-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold transition-colors shadow-sm"
+                className="px-4 py-3.5 rounded-xl bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] font-mono tabular-nums text-xs font-semibold transition-colors"
                 title="Add 5 minutes"
               >
                 +5m
-              </motion.button>
+              </button>
             )}
           </div>
         </div>
@@ -704,17 +764,17 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
         <div className="lg:col-span-5 space-y-6">
           {/* Linked Routine Block */}
           <TiltCard
-            tiltIntensity={6}
+            tiltIntensity={0}
             highContrast={highContrast}
             interactive={false}
           >
             <div className="p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Target className="w-4 h-4 text-cyan-500" /> Linked Routine Block
+                <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                  <Target className="w-4 h-4 text-[var(--accent-primary)]" /> Linked Routine Block
                 </h3>
                 {activeTask && (
-                  <span className="text-[10px] uppercase font-bold text-cyan-600 dark:text-cyan-400">
+                  <span className="text-xs font-mono tabular-nums text-[var(--accent-primary)]">
                     {formatTime12h(activeTask.startTime)} - {formatTime12h(activeTask.endTime)}
                   </span>
                 )}
@@ -723,7 +783,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
               <select
                 value={selectedTaskId}
                 onChange={(e) => { playHapticClick('crisp'); setSelectedTaskId(e.target.value); }}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-cyan-500/50"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-primary)] focus:outline-hidden focus:border-[var(--accent-primary)]"
               >
                 <option value="">-- No specific task (Open Session) --</option>
                 {safeTasks.map((task) => (
@@ -735,27 +795,25 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
               </select>
 
               {activeTask && (
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                <button
                   onClick={handleMarkTaskComplete}
                   disabled={activeTask.status === 'completed'}
-                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
+                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors ${
                     activeTask.status === 'completed'
-                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
-                      : 'bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 shadow-xs'
+                      ? 'bg-[var(--bg-inset)] text-[var(--text-muted)] cursor-not-allowed'
+                      : 'bg-[var(--accent-primary-soft)] hover:opacity-90 border border-[var(--accent-primary)]/30 text-[var(--accent-primary)]'
                   }`}
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{activeTask.status === 'completed' ? 'Task Completed' : 'Mark Task as Completed'}</span>
-                </motion.button>
+                </button>
               )}
             </div>
           </TiltCard>
 
           {/* Collapsible Multi-Track Ambient Audio Mixer Panel */}
           <TiltCard
-            tiltIntensity={6}
+            tiltIntensity={0}
             highContrast={highContrast}
             interactive={false}
           >
@@ -764,36 +822,29 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                 <button
                   type="button"
                   onClick={() => { playHapticClick('crisp'); setIsMixerExpanded(!isMixerExpanded); }}
-                  className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white hover:text-cyan-500 transition-colors text-left"
+                  className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors text-left"
                 >
-                  <Headphones className="w-4 h-4 text-cyan-400" />
+                  <Headphones className="w-4 h-4 text-[var(--accent-primary)]" />
                   <span>Soundscape Mixer</span>
-                  {isMixerExpanded ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
+                  {isMixerExpanded ? <ChevronUp className="w-4 h-4 text-[var(--text-muted)]" /> : <ChevronDown className="w-4 h-4 text-[var(--text-muted)]" />}
                 </button>
 
                 <div className="flex items-center gap-2">
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
+                  <button
                     onClick={handleToggleMute}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition-all border ${
+                    className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-colors border ${
                       mixerState.isMuted
-                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                        ? 'bg-rose-500/15 text-rose-500 border-rose-500/30'
+                        : 'bg-[var(--bg-inset)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
                     }`}
                     title={mixerState.isMuted ? 'Unmute Audio' : 'Smooth Fade Mute'}
                   >
-                    {mixerState.isMuted ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5 text-emerald-400" />}
+                    {mixerState.isMuted ? <VolumeX className="w-3.5 h-3.5 text-rose-500" /> : <Volume2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />}
                     <span>{mixerState.isMuted ? 'Muted' : 'Mute All'}</span>
-                  </motion.button>
-
-                  <span className="text-[10px] uppercase font-bold text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800 hidden sm:inline-block">
-                    4-Track
-                  </span>
+                  </button>
                 </div>
               </div>
 
-              {/* Collapsible Content */}
               <AnimatePresence>
                 {isMixerExpanded && (
                   <motion.div
@@ -803,26 +854,25 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                     transition={{ duration: 0.2 }}
                     className="space-y-4 overflow-hidden"
                   >
-                    {/* Quick Atmosphere Presets */}
                     <div className="space-y-1.5">
-                      <span className="text-[11px] font-semibold text-slate-400 block">Soundscape Presets</span>
+                      <span className="text-[11px] font-medium text-[var(--text-muted)] block">Soundscape Presets</span>
                       <div className="grid grid-cols-3 gap-1.5 text-[11px]">
                         {[
-                          { id: '40hz_gamma', label: '📻 40Hz Alpha' },
-                          { id: 'zen_rain', label: '🌧️ Ambient Rain' },
-                          { id: 'ocean_breeze', label: '🌊 Ocean Surf' },
-                          { id: 'coffee_shop', label: '☕ Coffee Cafe' },
-                          { id: 'deep_monk', label: '🧘 Deep Monk' },
-                          { id: 'mute', label: '🔇 Silent Mute' },
+                          { id: '40hz_gamma', label: '40Hz Alpha' },
+                          { id: 'zen_rain', label: 'Ambient Rain' },
+                          { id: 'ocean_breeze', label: 'Ocean Surf' },
+                          { id: 'coffee_shop', label: 'Coffee Cafe' },
+                          { id: 'deep_monk', label: 'Deep Monk' },
+                          { id: 'mute', label: 'Silent Mute' },
                         ].map((p) => (
                           <button
                             key={p.id}
                             type="button"
                             onClick={() => applyPreset(p.id)}
-                            className={`px-2 py-1.5 rounded-lg border font-semibold transition-colors truncate text-center ${
+                            className={`px-2 py-1.5 rounded-lg border font-medium transition-colors truncate text-center ${
                               mixerState.activePreset === p.id && !mixerState.isMuted
-                                ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300'
-                                : 'bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                                ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)] font-semibold'
+                                : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                             }`}
                           >
                             {p.label}
@@ -831,15 +881,13 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                       </div>
                     </div>
 
-                    {/* 4 Multi-Channel Track Volume Sliders (0-100%) */}
-                    <div className="space-y-3.5 pt-2 border-t border-slate-200 dark:border-slate-800">
-                      {/* Track 1: 🌧️ Ambient Rain */}
+                    <div className="space-y-3.5 pt-3 border-t border-[var(--border-hairline)]">
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1.5">
-                            <CloudRain className="w-3.5 h-3.5 text-sky-400" /> 🌧️ Ambient Rain
+                          <span className="text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+                            <CloudRain className="w-3.5 h-3.5 text-[var(--accent-primary)]" /> Ambient Rain
                           </span>
-                          <span className="font-mono text-sky-500 dark:text-sky-400 text-[11px] font-bold">
+                          <span className="font-mono tabular-nums text-[var(--text-primary)] text-[11px] font-semibold">
                             {Math.round(mixerState.rain * 100)}%
                           </span>
                         </div>
@@ -850,17 +898,16 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                           step="0.01"
                           value={mixerState.rain}
                           onChange={(e) => updateMixerChannel('rain', parseFloat(e.target.value))}
-                          className="w-full accent-sky-500 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg cursor-pointer"
+                          className="w-full accent-[var(--accent-primary)] h-1.5 bg-[var(--bg-inset)] rounded-lg cursor-pointer"
                         />
                       </div>
 
-                      {/* Track 2: 🌊 Ocean Waves */}
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1.5">
-                            <Waves className="w-3.5 h-3.5 text-teal-400" /> 🌊 Ocean Waves
+                          <span className="text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+                            <Waves className="w-3.5 h-3.5 text-[var(--accent-primary)]" /> Ocean Waves
                           </span>
-                          <span className="font-mono text-teal-500 dark:text-teal-400 text-[11px] font-bold">
+                          <span className="font-mono tabular-nums text-[var(--text-primary)] text-[11px] font-semibold">
                             {Math.round(mixerState.ocean * 100)}%
                           </span>
                         </div>
@@ -871,17 +918,16 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                           step="0.01"
                           value={mixerState.ocean}
                           onChange={(e) => updateMixerChannel('ocean', parseFloat(e.target.value))}
-                          className="w-full accent-teal-500 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg cursor-pointer"
+                          className="w-full accent-[var(--accent-primary)] h-1.5 bg-[var(--bg-inset)] rounded-lg cursor-pointer"
                         />
                       </div>
 
-                      {/* Track 3: 📻 40Hz Alpha Binaural Beats */}
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1.5">
-                            <Radio className="w-3.5 h-3.5 text-cyan-400" /> 📻 40Hz Alpha Binaural Beats
+                          <span className="text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+                            <Radio className="w-3.5 h-3.5 text-[var(--accent-amber)]" /> 40Hz Alpha Binaural Beats
                           </span>
-                          <span className="font-mono text-cyan-500 dark:text-cyan-400 text-[11px] font-bold">
+                          <span className="font-mono tabular-nums text-[var(--text-primary)] text-[11px] font-semibold">
                             {Math.round(mixerState.binaural * 100)}%
                           </span>
                         </div>
@@ -892,17 +938,16 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                           step="0.01"
                           value={mixerState.binaural}
                           onChange={(e) => updateMixerChannel('binaural', parseFloat(e.target.value))}
-                          className="w-full accent-cyan-500 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg cursor-pointer"
+                          className="w-full accent-[var(--accent-primary)] h-1.5 bg-[var(--bg-inset)] rounded-lg cursor-pointer"
                         />
                       </div>
 
-                      {/* Track 4: ☕ Coffee Shop White Noise */}
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1.5">
-                            <Coffee className="w-3.5 h-3.5 text-amber-400" /> ☕ Coffee Shop White Noise
+                          <span className="text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+                            <Coffee className="w-3.5 h-3.5 text-[var(--accent-amber)]" /> Coffee Shop White Noise
                           </span>
-                          <span className="font-mono text-amber-500 dark:text-amber-400 text-[11px] font-bold">
+                          <span className="font-mono tabular-nums text-[var(--text-primary)] text-[11px] font-semibold">
                             {Math.round(mixerState.whitenoise * 100)}%
                           </span>
                         </div>
@@ -913,15 +958,14 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                           step="0.01"
                           value={mixerState.whitenoise}
                           onChange={(e) => updateMixerChannel('whitenoise', parseFloat(e.target.value))}
-                          className="w-full accent-amber-500 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg cursor-pointer"
+                          className="w-full accent-[var(--accent-amber)] h-1.5 bg-[var(--bg-inset)] rounded-lg cursor-pointer"
                         />
                       </div>
                     </div>
 
-                    {/* Master Volume Slider & Pause/Mute All */}
-                    <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                    <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 flex-1">
-                        <Volume2 className="w-4 h-4 text-slate-400 shrink-0" />
+                        <Volume2 className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
                         <input
                           type="range"
                           min="0"
@@ -929,26 +973,24 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                           step="0.02"
                           value={mixerState.masterVolume}
                           onChange={(e) => updateMixerChannel('masterVolume', parseFloat(e.target.value))}
-                          className="w-full accent-cyan-500 cursor-pointer"
+                          className="w-full accent-[var(--accent-primary)] cursor-pointer"
                         />
-                        <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 w-10 text-right">
+                        <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] w-10 text-right">
                           {Math.round(mixerState.masterVolume * 100)}%
                         </span>
                       </div>
 
-                      <motion.button
-                        whileHover={{ scale: 1.04 }}
-                        whileTap={{ scale: 0.96 }}
+                      <button
                         onClick={handleToggleMute}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors ${
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors ${
                           mixerState.isMuted
-                            ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                            ? 'bg-rose-500/15 text-rose-500 border border-rose-500/30'
+                            : 'bg-[var(--bg-inset)] text-[var(--text-secondary)] border border-[var(--border-hairline)]'
                         }`}
                       >
                         {mixerState.isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                         <span>{mixerState.isMuted ? 'Resume' : 'Pause All'}</span>
-                      </motion.button>
+                      </button>
                     </div>
                   </motion.div>
                 )}
@@ -958,80 +1000,78 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
         </div>
       </div>
 
-      {/* Session Retrospective Logger - Recent Focus Sprints History Table */}
-      <div className="p-6 rounded-3xl bg-white/80 dark:bg-[#0b1329]/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 shadow-lg space-y-4">
+      {/* Session Retrospective Logger */}
+      <div className="p-6 sm:p-7 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center font-bold">
+            <div className="w-9 h-9 rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] flex items-center justify-center">
               <History className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="font-display text-base font-medium text-[var(--text-primary)]">
                 Recent Focus Sprints
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Audited telemetry of completed immersion periods, durations, and focus ratings.
+              <p className="text-xs text-[var(--text-muted)]">
+                Completed immersion periods, durations, and focus ratings.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
               {focusLogs.length} Total Sprints
             </span>
 
             {focusLogs.length > 0 && (
-              <motion.button
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
+              <button
                 onClick={handleExportCSV}
-                className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+                className="px-3.5 py-1.5 rounded-xl bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/30 text-[var(--accent-primary)] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 title="Export all completed sprints to CSV file"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export CSV</span>
-              </motion.button>
+              </button>
             )}
           </div>
         </div>
 
         {focusLogs.length === 0 ? (
-          <div className="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-800">
-            <Clock className="w-8 h-8 text-slate-400 mx-auto mb-2 opacity-60" />
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              No sessions logged yet. Complete a Pomodoro or Deep Work timer block to automatically record your first sprint!
+          <div className="p-8 text-center rounded-2xl bg-[var(--bg-inset)] border border-dashed border-[var(--border-hairline)]">
+            <Clock className="w-8 h-8 text-[var(--text-muted)] mx-auto mb-2 opacity-60" />
+            <p className="text-xs font-medium text-[var(--text-muted)]">
+              No sessions logged yet. Complete a Pomodoro or Deep Work block to record your first sprint.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div className="overflow-x-auto rounded-xl border border-[var(--border-hairline)]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                  <th className="py-3 px-4 font-bold">Timestamp</th>
-                  <th className="py-3 px-4 font-bold">Task Name / Sprint Title</th>
-                  <th className="py-3 px-4 font-bold">Category</th>
-                  <th className="py-3 px-4 font-bold">Duration</th>
-                  <th className="py-3 px-4 font-bold text-right">Focus Rating</th>
+                <tr className="bg-[var(--bg-inset)] border-b border-[var(--border-hairline)] text-[var(--text-muted)]">
+                  <th className="py-3 px-4 font-semibold">Timestamp</th>
+                  <th className="py-3 px-4 font-semibold">Task Name / Sprint Title</th>
+                  <th className="py-3 px-4 font-semibold">Category</th>
+                  <th className="py-3 px-4 font-semibold">Duration</th>
+                  <th className="py-3 px-4 font-semibold text-right">Focus Rating</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              <tbody className="divide-y divide-[var(--border-hairline)]">
                 {focusLogs.slice(0, 15).map((log) => (
                   <tr
                     key={log.id}
-                    className="hover:bg-slate-50/80 dark:hover:bg-slate-900/40 transition-colors"
+                    className="hover:bg-[var(--bg-inset)]/60 transition-colors"
                   >
-                    <td className="py-3 px-4 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono tabular-nums text-[11px] text-[var(--text-muted)] whitespace-nowrap">
                       {log.timestamp}
                     </td>
-                    <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white">
+                    <td className="py-3 px-4 font-medium text-[var(--text-primary)]">
                       {log.taskName || log.taskTitle || 'Deep Focus Sprint'}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                        {log.category || 'deep_work'}
+                      <span className="text-xs text-[var(--text-muted)] capitalize">
+                        {(log.category || 'deep_work').replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono font-bold text-cyan-600 dark:text-cyan-400 whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono tabular-nums font-semibold text-[var(--accent-primary)] whitespace-nowrap">
                       {log.durationMinutes} mins
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -1041,8 +1081,8 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                             key={star}
                             className={`w-3.5 h-3.5 ${
                               star <= (log.focusRating || log.rating || 5)
-                                ? 'text-amber-400 fill-amber-400'
-                                : 'text-slate-300 dark:text-slate-700'
+                                ? 'text-[var(--accent-amber)] fill-current'
+                                : 'text-[var(--border-strong)]'
                             }`}
                           />
                         ))}
@@ -1055,6 +1095,15 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* 15-Min Momentum Flow Mini-Checklist Modal Drawer */}
+      <MomentumFlowModal
+        isOpen={isMomentumModalOpen}
+        onClose={() => setIsMomentumModalOpen(false)}
+        onSelectNextMode={(nextMode, mins) => {
+          handleModeSelect(nextMode, mins);
+        }}
+      />
     </div>
   );
 };

@@ -3,19 +3,47 @@ import { AmbientSoundType } from '../types';
 
 let audioCtx: AudioContext | null = null;
 
+// Single persistent AudioContext with lazy initialization and battery-efficient lifecycle management
 function getAudioContext(): AudioContext {
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     audioCtx = new AudioContextClass();
   }
   if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
+    audioCtx.resume().catch(() => {});
   }
   return audioCtx;
 }
 
+// Suspend audio context when idle or muted to release DSP hardware and save mobile battery
+export function suspendAudioEngine(): void {
+  if (audioCtx && audioCtx.state === 'running') {
+    audioCtx.suspend().catch(() => {});
+  }
+}
+
+// Native Mobile Haptic Feedback Helper
+export function triggerHaptic(type: 'light' | 'medium' | 'success' | 'achievement' = 'light'): void {
+  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    try {
+      if (type === 'light') {
+        navigator.vibrate(12);
+      } else if (type === 'medium') {
+        navigator.vibrate(25);
+      } else if (type === 'success') {
+        navigator.vibrate([15, 30, 20]);
+      } else if (type === 'achievement') {
+        navigator.vibrate([30, 50, 60]);
+      }
+    } catch {
+      // Ignore vibration errors on unsupported device configurations
+    }
+  }
+}
+
 // 1. Completion & Milestone Chimes
 export function playCompletionChime(): void {
+  triggerHaptic('achievement');
   try {
     const ctx = getAudioContext();
     const now = ctx.currentTime;
@@ -46,6 +74,7 @@ export function playCompletionChime(): void {
 
 // 2. Mechanical Keyboard & Tactile Haptic Audio Feedback
 export function playHapticClick(type: 'thock' | 'crisp' | 'subtle' = 'thock'): void {
+  triggerHaptic(type === 'thock' ? 'medium' : 'light');
   try {
     const ctx = getAudioContext();
     const now = ctx.currentTime;
@@ -117,6 +146,51 @@ export function playHapticClick(type: 'thock' | 'crisp' | 'subtle' = 'thock'): v
     }
   } catch {
     // Graceful fallback for audio policy
+  }
+}
+
+// Synthesized tactile Paper Tear / Page Rip Audio Effect
+export function playPaperTearSound(): void {
+  triggerHaptic('achievement');
+  try {
+    const ctx = getAudioContext();
+    const now = ctx.currentTime;
+    
+    // Multi-burst friction and tearing noise
+    const duration = 0.35;
+    const bufferSize = Math.floor(ctx.sampleRate * duration);
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+      const t = i / ctx.sampleRate;
+      // Irregular friction envelope simulating fibrous paper ripping
+      const envelope = Math.sin(t * Math.PI / duration) * (0.6 + 0.4 * Math.sin(t * 120));
+      const crackle = Math.random() > 0.88 ? (Math.random() * 2 - 1) * 1.5 : (Math.random() * 2 - 1) * 0.4;
+      output[i] = crackle * envelope;
+    }
+
+    const whiteNoise = ctx.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2400, now);
+    filter.frequency.exponentialRampToValueAtTime(800, now + duration);
+    filter.Q.value = 2.5;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    whiteNoise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    whiteNoise.start(now);
+    whiteNoise.stop(now + duration + 0.05);
+  } catch (err) {
+    console.warn('Paper tear audio err:', err);
   }
 }
 
@@ -383,12 +457,16 @@ export function stopAmbientMixer(): void {
         setTimeout(() => {
           activeMixer?.stopAll();
           activeMixer = null;
+          suspendAudioEngine();
         }, 220);
         return;
       } catch {}
     }
     activeMixer.stopAll();
     activeMixer = null;
+    suspendAudioEngine();
+  } else {
+    suspendAudioEngine();
   }
 }
 

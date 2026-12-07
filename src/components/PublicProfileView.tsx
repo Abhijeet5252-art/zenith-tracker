@@ -3,26 +3,19 @@ import { motion } from 'motion/react';
 import { 
   ShieldCheck, 
   Flame, 
-  Trophy, 
   TrendingUp, 
   Clock, 
   Copy, 
   Check, 
   Share2, 
-  Sparkles, 
   Lock, 
   ArrowLeft, 
   Calendar, 
-  Zap, 
-  Code,
   CheckCircle2,
-  ExternalLink,
-  Award
 } from 'lucide-react';
 import { AppState, UserProfile, RoutineTask, HabitItem } from '../types';
 import { AnnualHeatmap } from './AnnualHeatmap';
 import { playHapticClick } from '../services/soundService';
-import { EmbedBadgeModal } from './EmbedBadgeModal';
 
 interface PublicProfileViewProps {
   appState: AppState;
@@ -38,7 +31,6 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   targetUserId,
 }) => {
   const [copiedUrl, setCopiedUrl] = useState(false);
-  const [isEmbedModalOpen, setIsEmbedModalOpen] = useState(false);
 
   // User Profile
   const profileUser: UserProfile = useMemo(() => {
@@ -118,7 +110,7 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   return (
     <div className="space-y-8 animate-in fade-in duration-300 pb-16">
       {/* Top Banner & Navigation Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 sm:p-6 rounded-3xl bg-slate-900/90 dark:bg-slate-950 border border-indigo-500/20 shadow-xl backdrop-blur-md">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 sm:p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-sm">
         <div className="flex items-center gap-3">
           {onBackToApp && (
             <button
@@ -126,15 +118,15 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                 playHapticClick('crisp');
                 onBackToApp();
               }}
-              className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 transition-all border border-slate-700 shadow-sm"
+              className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl bg-[var(--bg-inset)] text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-all border border-[var(--border-hairline)]"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to My Workspace
             </button>
           )}
           <div className="flex items-center gap-2">
-            <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+            <span className="flex h-2 w-2 rounded-full bg-[var(--accent-primary)]" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
               Verified Public Accountability Ledger
             </span>
           </div>
@@ -142,43 +134,28 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button
-            onClick={() => {
-              playHapticClick('crisp');
-              setIsEmbedModalOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/30 border border-indigo-500/30 transition-all shadow-sm"
-          >
-            <Code className="w-4 h-4 text-indigo-400" />
-            GitHub README Badges
-          </button>
-
-          <button
             onClick={handleCopyUrl}
-            className="flex items-center gap-2 px-5 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white hover:brightness-110 shadow-md transition-all"
+            className="flex items-center gap-2 px-5 py-2 text-xs font-semibold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] transition-all"
           >
-            {copiedUrl ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
-            {copiedUrl ? 'Copied Public URL!' : '1-Click Copy Profile URL'}
+            {copiedUrl ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+            {copiedUrl ? 'Copied Public URL!' : 'Copy Profile URL'}
           </button>
         </div>
       </div>
 
       {/* Hero Profile Card */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950/80 to-slate-950 border border-indigo-500/30 shadow-2xl p-6 sm:p-8 text-white">
-        {/* Glow ambient background */}
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="relative overflow-hidden rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-sm p-6 sm:p-8 text-[var(--text-primary)]">
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          {/* Avatar & Rank Info */}
+          {/* Avatar & Identity Info */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 min-w-0">
             <div className="relative shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-fuchsia-600 p-1 shadow-xl">
-                <div className="w-full h-full rounded-[22px] bg-slate-950 flex items-center justify-center text-3xl font-black text-white overflow-hidden">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl border-2 border-[var(--accent-primary)]/40 p-1 bg-[var(--bg-inset)]">
+                <div className="w-full h-full rounded-[20px] bg-[var(--bg-canvas)] flex items-center justify-center text-3xl font-display font-semibold text-[var(--text-primary)] overflow-hidden">
                   {profileUser.avatar && (profileUser.avatar.startsWith('http') || profileUser.avatar.startsWith('data:') || profileUser.avatar.includes('/')) ? (
                     <img
                       src={profileUser.avatar}
                       alt={profileUser.name}
-                      className="w-full h-full object-cover rounded-[20px]"
+                      className="w-full h-full object-cover rounded-[18px]"
                       referrerPolicy="no-referrer"
                     />
                   ) : profileUser.avatar ? (
@@ -188,31 +165,19 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   )}
                 </div>
               </div>
-              <div className="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full bg-cyan-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-md">
-                LVL {profileUser.level || 1}
-              </div>
             </div>
 
-            <div className="space-y-2 min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white truncate max-w-xs sm:max-w-md">
-                  {profileUser.name}
-                </h1>
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 flex items-center gap-1.5 shrink-0">
-                  <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
-                  {profileUser.rank || 'Monk Mode'}
+            <div className="space-y-1.5 min-w-0">
+              <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] truncate max-w-xs sm:max-w-md">
+                {profileUser.name}
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
+                <span>
+                  Operating Since{' '}
+                  <strong className="text-[var(--text-secondary)] font-semibold">
+                    {new Date(profileUser.joinedDate || '2026-01-01').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                  </strong>
                 </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-300">
-                <span className="font-medium text-slate-400">Accountability Tier: <strong className="text-white font-bold">{profileUser.tier || 'Discipline Elite'}</strong></span>
-                <span className="text-slate-600">•</span>
-                <span className="text-slate-400">Operating Since <strong className="text-slate-300 font-semibold">{new Date(profileUser.joinedDate || '2026-01-01').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</strong></span>
-              </div>
-              <div className="flex items-center gap-3 pt-0.5">
-                <div className="text-xs text-slate-400 flex items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-400 font-mono font-bold border border-cyan-500/20">{profileUser.xp || 0} XP</span>
-                  <span>Total Discipline Earned</span>
-                </div>
               </div>
             </div>
           </div>
@@ -220,34 +185,34 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           {/* Quick Stat Badges Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full md:w-auto">
             {/* Active Streak */}
-            <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-inner flex flex-col justify-center min-w-[120px]">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                <Flame className="w-3.5 h-3.5 text-amber-500" />
+            <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex flex-col justify-center min-w-[125px]">
+              <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-1">
+                <Flame className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
                 Active Streak
               </span>
-              <span className="text-2xl font-black text-amber-400 mt-1">
-                {profileUser.currentStreak} <span className="text-xs font-bold text-slate-400">Days</span>
+              <span className="text-2xl font-mono tabular-nums font-bold text-[var(--accent-amber)] mt-1">
+                {profileUser.currentStreak} <span className="text-xs font-medium text-[var(--text-muted)]">Days</span>
               </span>
             </div>
 
             {/* Total Focus */}
-            <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-inner flex flex-col justify-center min-w-[120px]">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-cyan-400" />
+            <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex flex-col justify-center min-w-[125px]">
+              <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
                 Deep Work
               </span>
-              <span className="text-2xl font-black text-cyan-400 mt-1">
-                {totalFocusHours} <span className="text-xs font-bold text-slate-400">Hours</span>
+              <span className="text-2xl font-mono tabular-nums font-bold text-[var(--text-primary)] mt-1">
+                {totalFocusHours} <span className="text-xs font-medium text-[var(--text-muted)]">Hours</span>
               </span>
             </div>
 
             {/* Consistency */}
-            <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-inner flex flex-col justify-center min-w-[120px] col-span-2 sm:col-span-1">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex flex-col justify-center min-w-[125px] col-span-2 sm:col-span-1">
+              <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                 Consistency
               </span>
-              <span className="text-2xl font-black text-emerald-400 mt-1">
+              <span className="text-2xl font-mono tabular-nums font-bold text-[var(--accent-primary)] mt-1">
                 {consistencyScore}%
               </span>
             </div>
@@ -255,13 +220,13 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
         </div>
 
         {/* Privacy Notice Banner */}
-        <div className="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+        <div className="mt-6 pt-4 border-t border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
           <span className="flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-cyan-400" />
+            <Lock className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             Zero-Knowledge Privacy: Personal routine descriptions and habit names are cryptographically shielded.
           </span>
-          <span className="font-semibold text-slate-300">
-            Public Protocol ID: #{profileUser.id.slice(0, 8)}
+          <span className="font-mono tabular-nums font-semibold text-[var(--text-secondary)]">
+            Public ID: #{profileUser.id.slice(0, 8)}
           </span>
         </div>
       </div>
@@ -270,11 +235,11 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-cyan-500" />
+            <h2 className="font-display text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[var(--accent-primary)]" />
               Annual Discipline Heatmap (365-Day Proof-of-Work)
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--text-muted)]">
               Verified daily execution density across habits, focus sprints, and completed blocks.
             </p>
           </div>
@@ -289,70 +254,6 @@ export const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           highContrast={appState.highContrast}
         />
       </div>
-
-      {/* Achievement & Milestones Shelf */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Award className="w-4 h-4 text-amber-500" />
-            Verified Discipline Milestones
-          </h3>
-          <span className="text-xs font-bold text-slate-500">
-            Discipline Level {profileUser.level} Unlocks
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center text-xl shrink-0">
-              🔥
-            </div>
-            <div>
-              <div className="text-xs font-bold text-slate-900 dark:text-white">Relentless Cadence</div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">{profileUser.currentStreak}+ Day Active Streak</div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-500 flex items-center justify-center text-xl shrink-0">
-              ⚡
-            </div>
-            <div>
-              <div className="text-xs font-bold text-slate-900 dark:text-white">Hyperfocus Sovereign</div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">{totalFocusHours} Total Deep Hours</div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 flex items-center justify-center text-xl shrink-0">
-              🛡️
-            </div>
-            <div>
-              <div className="text-xs font-bold text-slate-900 dark:text-white">Monk Mode Protocol</div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">{consistencyScore}% Consistency Rate</div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 flex items-center justify-center text-xl shrink-0">
-              👑
-            </div>
-            <div>
-              <div className="text-xs font-bold text-slate-900 dark:text-white">Zenith Master</div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">Level {profileUser.level} Operator</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Embed Badge Modal */}
-      <EmbedBadgeModal
-        isOpen={isEmbedModalOpen}
-        onClose={() => setIsEmbedModalOpen(false)}
-        currentUser={profileUser}
-        monthlyConsistency={consistencyScore}
-        totalFocusMinutes={profileUser.totalFocusMinutes}
-      />
     </div>
   );
 };

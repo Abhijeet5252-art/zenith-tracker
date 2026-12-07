@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ActiveTab, HabitItem, RoutineTask, UserProfile } from '../types';
+import { ActiveTab, HabitItem, RoutineTask, UserProfile, DayHabitState } from '../types';
 import { 
   Search, 
   Clock, 
@@ -25,7 +25,8 @@ import {
   Crown,
   Globe,
   Github,
-  FileText
+  FileText,
+  Smartphone
 } from 'lucide-react';
 import { isAdminUser } from '../services/authService';
 
@@ -46,7 +47,7 @@ interface CommandMenuProps {
   activeTab?: ActiveTab;
   onNavigateTab: (tab: ActiveTab) => void;
   habits?: HabitItem[];
-  habitData?: { [habitId: string]: { [day: number]: boolean } };
+  habitData?: { [habitId: string]: DayHabitState };
   currentDay?: number;
   onToggleHabitDay?: (habitId: string, day: number) => void;
   onOpenFocusTimer?: (taskId?: string) => void;
@@ -56,10 +57,9 @@ interface CommandMenuProps {
   highContrast?: boolean;
   onToggleContrast?: () => void;
   currentUser?: UserProfile | null;
-  onUseStreakFreeze?: () => void;
   onOpenAuthModal?: () => void;
-  onOpenEmbedBadges?: () => void;
   onOpenWeeklyReport?: () => void;
+  onOpenAndroidInstallModal?: () => void;
 }
 
 export const CommandMenu: React.FC<CommandMenuProps> = ({
@@ -78,10 +78,9 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
   highContrast = false,
   onToggleContrast,
   currentUser = null,
-  onUseStreakFreeze,
   onOpenAuthModal,
-  onOpenEmbedBadges,
   onOpenWeeklyReport,
+  onOpenAndroidInstallModal,
 }) => {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -128,7 +127,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
       title: 'Launch Focus Timer Engine',
       subtitle: 'Pomodoro timer with ambient sound generators',
       icon: Brain,
-      iconColor: 'text-cyan-500',
+      iconColor: 'text-[var(--accent-primary)]',
       action: () => {
         onOpenFocusTimer();
         onClose();
@@ -140,7 +139,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
       title: 'Open AI Coach & Search Grounding',
       subtitle: 'Gemini-powered productivity coach with real-time web search grounding',
       icon: Sparkles,
-      iconColor: 'text-cyan-400',
+      iconColor: 'text-[var(--accent-primary)]',
       badge: 'Gemini 3.5',
       action: () => {
         onNavigateTab('coach');
@@ -162,7 +161,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
       id: 'nav-analytics',
       category: 'Navigation',
       title: 'Go to Performance Analytics',
-      subtitle: '365-day heatmap, AI insights, and category breakdown',
+      subtitle: '365-day heatmap, insights, and category breakdown',
       icon: BarChart3,
       action: () => {
         onNavigateTab('analytics');
@@ -172,27 +171,13 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
     {
       id: 'nav-public-profile',
       category: 'Navigation',
-      title: 'View Public Vanity Accountability Profile',
-      subtitle: 'Read-only anonymized warrior ledger and achievements',
+      title: 'View Public Accountability Profile',
+      subtitle: 'Read-only anonymized accountability ledger',
       icon: Globe,
-      iconColor: 'text-emerald-500',
+      iconColor: 'text-[var(--accent-primary)]',
       badge: 'Public',
       action: () => {
         onNavigateTab('public_profile');
-        onClose();
-      },
-    },
-    {
-      id: 'action-embed-badges',
-      category: 'Preferences & System',
-      title: 'Generate Embeddable GitHub / Notion Badges',
-      subtitle: 'Dynamic SVG cards for READMEs and profiles',
-      icon: Github,
-      iconColor: 'text-cyan-500',
-      badge: 'SVG',
-      action: () => {
-        if (onOpenEmbedBadges) onOpenEmbedBadges();
-        else onNavigateTab('settings');
         onClose();
       },
     },
@@ -202,7 +187,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
       title: 'Open Weekly Retrospective & Notion Exporter',
       subtitle: 'Generate structured markdown review or printable PDF',
       icon: FileText,
-      iconColor: 'text-indigo-500',
+      iconColor: 'text-[var(--accent-amber)]',
       badge: 'Report',
       action: () => {
         if (onOpenWeeklyReport) onOpenWeeklyReport();
@@ -227,8 +212,8 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
       title: 'Open Admin User Directory & Security Portal',
       subtitle: 'Root admin console: Manage accounts & delete workspaces',
       icon: Crown,
-      iconColor: 'text-amber-500',
-      badge: '👑 Admin Only',
+      iconColor: 'text-[var(--accent-amber)]',
+      badge: 'Admin Only',
       action: () => {
         onNavigateTab('admin');
         onClose();
@@ -244,7 +229,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
         title: `${isChecked ? 'Uncheck' : 'Check'} Habit: ${h.name}`,
         subtitle: `Day ${currentDay} • Target: ${h.targetDays}d/mo`,
         icon: CheckCircle2,
-        iconColor: isChecked ? 'text-emerald-500' : 'text-slate-400',
+        iconColor: isChecked ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]',
         badge: isChecked ? 'Completed' : 'Pending',
         action: () => {
           onToggleHabitDay(h.id, currentDay);
@@ -260,7 +245,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
       title: 'Add New Routine Time Block',
       subtitle: 'Schedule deep work, study, or health block for today',
       icon: Plus,
-      iconColor: 'text-indigo-500',
+      iconColor: 'text-[var(--accent-primary)]',
       action: () => {
         if (onAddNewTask) onAddNewTask();
         else onNavigateTab('routine');
@@ -273,9 +258,9 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
       id: 'timer-pomodoro-25',
       category: 'Focus & Timer',
       title: 'Start 25-Min Deep Focus Pomodoro',
-      subtitle: 'Launch laser focus session (+75 XP on completion)',
+      subtitle: 'Launch laser focus session',
       icon: Zap,
-      iconColor: 'text-amber-500',
+      iconColor: 'text-[var(--accent-amber)]',
       action: () => {
         onOpenFocusTimer();
         onClose();
@@ -287,7 +272,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
       title: 'Start 5-Min Recovery Break',
       subtitle: 'Reset cognitive load with guided audio',
       icon: Play,
-      iconColor: 'text-emerald-500',
+      iconColor: 'text-[var(--accent-primary)]',
       action: () => {
         onOpenFocusTimer();
         onClose();
@@ -301,7 +286,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
       title: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`,
       subtitle: 'Toggle application theme appearance',
       icon: theme === 'dark' ? Sun : Moon,
-      iconColor: theme === 'dark' ? 'text-amber-400' : 'text-cyan-500',
+      iconColor: 'text-[var(--accent-amber)]',
       action: () => {
         onToggleTheme();
         onClose();
@@ -313,7 +298,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
       title: `Toggle High Contrast Mode (${highContrast ? 'Active' : 'Off'})`,
       subtitle: 'Enhance visual borders and readability',
       icon: Contrast,
-      iconColor: 'text-purple-500',
+      iconColor: 'text-[var(--text-secondary)]',
       action: () => {
         onToggleContrast();
         onClose();
@@ -323,24 +308,24 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
       id: 'action-auth-modal',
       category: 'Preferences & System' as const,
       title: currentUser ? `Account Profile: ${currentUser.name}` : 'Sign In / Register Account',
-      subtitle: currentUser ? `Level ${currentUser.level} ${currentUser.rank} • ${currentUser.email}` : 'Sync streak across devices with local auth',
+      subtitle: currentUser ? `${currentUser.email}` : 'Sync your workspace across devices',
       icon: Sparkles,
-      iconColor: 'text-amber-400',
+      iconColor: 'text-[var(--accent-amber)]',
       action: () => {
         onOpenAuthModal();
         onClose();
       },
     }] : []),
-    ...(onUseStreakFreeze && currentUser && currentUser.streakFreezes > 0 ? [{
-      id: 'action-streak-freeze',
+    ...(onOpenAndroidInstallModal ? [{
+      id: 'action-android-install',
       category: 'Preferences & System' as const,
-      title: 'Activate Streak Shield Token',
-      subtitle: `Protect your ${currentUser.currentStreak}-day streak from missed days (${currentUser.streakFreezes} shield available)`,
-      icon: ShieldCheck,
-      iconColor: 'text-cyan-400',
-      badge: 'Shield Available',
+      title: 'Download & Install Zenith for Android',
+      subtitle: 'Install full native PWA app on Android phone or tablet (offline support, full screen, APK)',
+      icon: Smartphone,
+      iconColor: 'text-[var(--accent-primary)]',
+      badge: 'Android App',
       action: () => {
-        onUseStreakFreeze();
+        onOpenAndroidInstallModal();
         onClose();
       },
     }] : []),
@@ -398,17 +383,17 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-slate-950/70 backdrop-blur-md">
+      <div className="modal-overlay fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/65">
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: -10 }}
+          initial={{ opacity: 0, scale: 0.97, y: -8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: -10 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
-          className="w-full max-w-2xl bg-white dark:bg-[#0c1222] border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
+          exit={{ opacity: 0, scale: 0.97, y: -8 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="modal-content w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
         >
           {/* Search Header */}
-          <div className="p-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center gap-3">
-            <Search className="w-5 h-5 text-cyan-500 shrink-0" />
+          <div className="p-4 border-b border-[var(--border-hairline)] flex items-center gap-3">
+            <Search className="w-5 h-5 text-[var(--accent-primary)] shrink-0" />
             <input
               ref={inputRef}
               type="text"
@@ -417,18 +402,18 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
                 setQuery(e.target.value);
                 setSelectedIndex(0);
               }}
-              placeholder="Type a command, habit toggle (e.g. '> check DSA'), or page..."
-              className="w-full bg-transparent text-sm sm:text-base font-medium text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden"
+              placeholder="Type a command, habit toggle, or page..."
+              className="w-full bg-transparent text-sm sm:text-base font-medium text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-hidden"
             />
             {query && (
               <button
                 onClick={() => setQuery('')}
-                className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400"
+                className="p-1 rounded-lg hover:bg-[var(--bg-inset)] text-[var(--text-muted)]"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
-            <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md">
+            <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-md">
               ESC
             </kbd>
           </div>
@@ -439,7 +424,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
             className="flex-1 overflow-y-auto p-3 space-y-1 select-none scrollbar-thin"
           >
             {filteredCommands.length === 0 ? (
-              <div className="p-8 text-center text-slate-400 text-xs">
+              <div className="p-8 text-center text-[var(--text-muted)] text-xs">
                 No matching commands found for "{query}".
               </div>
             ) : (
@@ -453,18 +438,18 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
                     data-index={idx}
                     onClick={cmd.action}
                     onMouseEnter={() => setSelectedIndex(idx)}
-                    className={`flex items-center justify-between p-3 rounded-2xl cursor-pointer transition-all duration-100 ${
+                    className={`flex items-center justify-between p-3 rounded-xl cursor-pointer transition-colors duration-150 ${
                       isSelected
-                        ? 'bg-gradient-to-r from-cyan-500/15 via-indigo-500/10 to-transparent border border-cyan-500/30 text-slate-900 dark:text-white shadow-xs'
-                        : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300 border border-transparent'
+                        ? 'bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/30 text-[var(--text-primary)]'
+                        : 'hover:bg-[var(--bg-inset)] text-[var(--text-secondary)] border border-transparent'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className={`p-2 rounded-xl border ${
+                        className={`p-2 rounded-lg border ${
                           isSelected
-                            ? 'bg-cyan-500 text-white border-cyan-400 shadow-xs'
-                            : 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400'
+                            ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-transparent'
+                            : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)]'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
@@ -472,17 +457,17 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
 
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-semibold truncate text-slate-900 dark:text-white">
+                          <p className="text-sm font-semibold truncate text-[var(--text-primary)]">
                             {cmd.title}
                           </p>
                           {cmd.badge && (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 uppercase tracking-wider">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/25 uppercase tracking-wider">
                               {cmd.badge}
                             </span>
                           )}
                         </div>
                         {cmd.subtitle && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          <p className="text-[11px] text-[var(--text-muted)] truncate">
                             {cmd.subtitle}
                           </p>
                         )}
@@ -490,10 +475,10 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 ml-2">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                      <span className="text-[10px] uppercase font-semibold text-[var(--text-muted)] tracking-wider">
                         {cmd.category}
                       </span>
-                      <ArrowRight className={`w-3.5 h-3.5 transition-transform ${isSelected ? 'translate-x-0.5 text-cyan-500' : 'text-slate-300 dark:text-slate-600'}`} />
+                      <ArrowRight className={`w-3.5 h-3.5 transition-transform ${isSelected ? 'translate-x-0.5 text-[var(--accent-primary)]' : 'text-[var(--text-muted)] opacity-50'}`} />
                     </div>
                   </motion.div>
                 );
@@ -502,24 +487,24 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
           </div>
 
           {/* Footer Bar with Navigation Hints */}
-          <div className="p-3 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+          <div className="p-3 bg-[var(--bg-inset)] border-t border-[var(--border-hairline)] flex items-center justify-between text-xs text-[var(--text-muted)]">
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md font-mono text-[10px]">
+                <kbd className="px-1.5 py-0.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-md font-mono text-[10px]">
                   ↑↓
                 </kbd>{' '}
                 Navigate
               </span>
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md font-mono text-[10px]">
+                <kbd className="px-1.5 py-0.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-md font-mono text-[10px]">
                   ↵
                 </kbd>{' '}
                 Select
               </span>
             </div>
 
-            <span className="text-[11px] font-medium text-cyan-600 dark:text-cyan-400">
-              Zenith Global Command Engine
+            <span className="text-[11px] font-medium text-[var(--accent-primary)]">
+              Zenith Command Palette
             </span>
           </div>
         </motion.div>

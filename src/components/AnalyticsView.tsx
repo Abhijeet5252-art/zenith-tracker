@@ -1,19 +1,28 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { HabitItem, RoutineTask, DailyFocusRating, UserProfile, ActiveTab } from '../types';
-import { 
-  BarChart3, 
-  PieChart as PieIcon, 
-  TrendingUp, 
-  Flame, 
-  Trophy, 
-  Calendar, 
-  CheckCircle2, 
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+  HabitItem,
+  RoutineTask,
+  DailyFocusRating,
+  UserProfile,
+  ActiveTab,
+  DayHabitState,
+  AppState,
+  SkillAuditProject,
+} from '../types';
+import {
+  BarChart3,
+  PieChart as PieIcon,
+  TrendingUp,
+  CheckCircle2,
+  Calendar,
   Target,
   Zap,
-  Brain,
-  Sparkles,
-  Share2
+  Share2,
+  ShieldCheck,
+  BookOpen,
+  Hammer,
 } from 'lucide-react';
 import { calculateDurationHours, getDaysInMonth } from '../lib/utils';
 import { CATEGORY_COLORS } from '../data';
@@ -22,15 +31,29 @@ import { AnimatedCounter } from './motion/AnimatedCounter';
 import { AnnualHeatmap } from './AnnualHeatmap';
 import { playHapticClick } from '../services/soundService';
 
+const REALITY_DONUT_DATA = [
+  { name: 'Fixed (College / Job)', hours: 8, color: '#6b756f', desc: 'Non-negotiable institutional commitment' },
+  { name: 'Restorative Sleep', hours: 7, color: '#4f6d5c', desc: 'Circadian neuro-regeneration' },
+  { name: 'Rest & Fitness', hours: 5, color: '#78b896', desc: 'Physical movement, meals & recovery' },
+  { name: 'Golden Hours (5–9 AM)', hours: 4, color: '#e0a958', desc: 'High-leverage deep building block' },
+];
+
+const DEFAULT_SKILL_PROJECTS: SkillAuditProject[] = [
+  { id: 'proj_1', name: 'Distributed Systems', category: 'Engineering', demand: 94, monetization: 88, scalability: 92, sustainability: 85 },
+  { id: 'proj_2', name: 'Applied AI Systems', category: 'AI Lab', demand: 98, monetization: 90, scalability: 95, sustainability: 82 },
+  { id: 'proj_3', name: 'Web UX & Performance', category: 'Frontend', demand: 86, monetization: 80, scalability: 84, sustainability: 90 },
+];
+
 interface AnalyticsViewProps {
   selectedMonth: string;
   habits: HabitItem[];
-  habitData: { [habitId: string]: { [day: number]: boolean } };
-  habitRecords?: { [monthKey: string]: { [habitId: string]: { [day: number]: boolean } } };
+  habitData: { [habitId: string]: DayHabitState };
+  habitRecords?: { [monthKey: string]: { [habitId: string]: DayHabitState } };
   allTasks: { [dateStr: string]: RoutineTask[] };
   dailyRatings: { [dateStr: string]: DailyFocusRating };
   highContrast: boolean;
   currentUser?: UserProfile | null;
+  appState?: AppState;
   onNavigateTab?: (tab: ActiveTab) => void;
   onSelectDate?: (dateStr: string) => void;
   onOpenShareModal?: () => void;
@@ -46,7 +69,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   dailyRatings = {},
   highContrast,
   currentUser = null,
-  onNavigateTab,
+  appState,
   onSelectDate,
   onOpenShareModal,
   onClearHeatmap,
@@ -56,12 +79,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   const safeAllTasks = allTasks && typeof allTasks === 'object' ? allTasks : {};
   const safeDailyRatings = dailyRatings && typeof dailyRatings === 'object' ? dailyRatings : {};
 
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(DEFAULT_SKILL_PROJECTS[0].id);
+
   const [yearStr, monthStr] = (selectedMonth || '2026-08').split('-');
   const year = parseInt(yearStr, 10) || new Date().getFullYear();
   const monthIndex = (parseInt(monthStr, 10) || 1) - 1;
   const totalDays = getDaysInMonth(year, monthIndex);
 
-  // 1. Calculate Category Time Distribution (Donut Chart)
+  // 1. Category Time Distribution
   const categoryHours: Record<string, number> = {
     deep_work: 0,
     study: 0,
@@ -83,7 +108,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
   const totalLoggedHours = Object.values(categoryHours).reduce((a, b) => a + b, 0) || 1;
 
-  // Prepare SVG Donut slices
   let cumulativeAngle = 0;
   const donutSlices = Object.entries(categoryHours).map(([cat, hours]) => {
     const percentage = hours / totalLoggedHours;
@@ -114,7 +138,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
     return { day, count: completedOnDay, percentage: completionPct };
   });
 
-  // Generate SVG path for 30-day consistency curve
   const graphWidth = 600;
   const graphHeight = 180;
   const paddingX = 20;
@@ -128,23 +151,25 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
     return { x, y, day: d.day, percentage: d.percentage };
   });
 
-  const linePath = points.length > 1
-    ? points.reduce((acc, curr, i, arr) => {
-        if (i === 0) return `M ${curr.x} ${curr.y}`;
-        const prev = arr[i - 1];
-        const cp1x = prev.x + (curr.x - prev.x) / 2;
-        const cp1y = prev.y;
-        const cp2x = prev.x + (curr.x - prev.x) / 2;
-        const cp2y = curr.y;
-        return `${acc} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${curr.x} ${curr.y}`;
-      }, '')
-    : '';
+  const linePath =
+    points.length > 1
+      ? points.reduce((acc, curr, i, arr) => {
+          if (i === 0) return `M ${curr.x} ${curr.y}`;
+          const prev = arr[i - 1];
+          const cp1x = prev.x + (curr.x - prev.x) / 2;
+          const cp1y = prev.y;
+          const cp2x = prev.x + (curr.x - prev.x) / 2;
+          const cp2y = curr.y;
+          return `${acc} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${curr.x} ${curr.y}`;
+        }, '')
+      : '';
 
-  const areaPath = points.length > 1
-    ? `${linePath} L ${points[points.length - 1].x} ${graphHeight - paddingY} L ${points[0].x} ${graphHeight - paddingY} Z`
-    : '';
+  const areaPath =
+    points.length > 1
+      ? `${linePath} L ${points[points.length - 1].x} ${graphHeight - paddingY} L ${points[0].x} ${graphHeight - paddingY} Z`
+      : '';
 
-  // 3. Habit Adherence Bar Chart (Completed Days vs Target Days)
+  // 3. Habit Adherence Bar Chart
   const habitAdherences = safeHabits.map((h) => {
     const daysObj = safeHabitData[h.id] || {};
     let completed = 0;
@@ -161,114 +186,148 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
     };
   });
 
-  // Calculate Overall Monthly Discipline Score
-  const avgHabitAdherence = habitAdherences.length > 0 
-    ? Math.round(habitAdherences.reduce((acc, h) => acc + h.adherenceRate, 0) / habitAdherences.length)
-    : 0;
+  const avgHabitAdherence =
+    habitAdherences.length > 0
+      ? Math.round(habitAdherences.reduce((acc, h) => acc + h.adherenceRate, 0) / habitAdherences.length)
+      : 0;
+
+  // 4. 50/50 Skill Lab Split Calculation
+  const { absorptionMins, buildingMins, splitRatio } = useMemo(() => {
+    let absorb = 0;
+    let build = 0;
+    const allTaskList = Object.values(safeAllTasks).flat();
+    allTaskList.forEach((t) => {
+      const dur = calculateDurationHours(t.startTime, t.endTime) * 60;
+      if (t.category === 'study') {
+        absorb += dur;
+      } else if (t.category === 'deep_work') {
+        build += dur;
+      }
+    });
+    const total = absorb + build;
+    const ratio = total > 0 ? Math.round((build / total) * 100) : 50;
+    return { absorptionMins: Math.round(absorb), buildingMins: Math.round(build), splitRatio: ratio };
+  }, [safeAllTasks]);
+
+  const activeProject = useMemo(
+    () => DEFAULT_SKILL_PROJECTS.find((p) => p.id === selectedProjectId) || DEFAULT_SKILL_PROJECTS[0],
+    [selectedProjectId]
+  );
+
+  const activeProjectScore = Math.round(
+    (activeProject.demand + activeProject.monetization + activeProject.scalability + activeProject.sustainability) / 4
+  );
+
+  const cardSurface = highContrast
+    ? 'bg-white dark:bg-black border border-neutral-900 dark:border-neutral-200'
+    : 'bg-[var(--bg-surface)] border border-[var(--border-hairline)]';
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner with Share Card Action */}
+    <div className="space-y-8">
+      {/* Top Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Performance & Habit Analytics
-          </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300">
-            Systematic metrics, cognitive distribution, and 365-day discipline records.
+          <h1 className="font-display text-2xl sm:text-3xl font-medium text-[var(--text-primary)] tracking-tight">
+            Performance &amp; Habit Analytics
+          </h1>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+            Systematic metrics, 24-hour allocation, skill audit, and 365-day discipline records.
           </p>
         </div>
 
         {onOpenShareModal && (
-          <motion.button
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => { playHapticClick('thock'); onOpenShareModal(); }}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white shadow-lg shadow-cyan-950/40 transition-all"
+          <button
+            onClick={() => {
+              playHapticClick('thock');
+              onOpenShareModal();
+            }}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] transition-colors duration-200 whitespace-nowrap"
           >
-            <Share2 className="w-4 h-4" />
-            <span>Share Achievement Card</span>
-          </motion.button>
+            <Share2 className="w-3.5 h-3.5" />
+            <span>Share Summary Card</span>
+          </button>
         )}
       </div>
 
-      {/* Top Overview Metric Bento Cards with 3D Tilt */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <TiltCard glowBorder={true} glowColor="cyan" tiltIntensity={10} highContrast={highContrast}>
-          <div className="p-5">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">Overall Adherence</span>
-              <div className="p-2 rounded-xl bg-cyan-100 dark:bg-cyan-900/40 text-cyan-600 dark:text-cyan-400 border border-cyan-200/60 dark:border-cyan-800/60 shadow-xs">
-                <Trophy className="w-4 h-4" />
-              </div>
+      {/* KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <TiltCard highContrast={highContrast}>
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
+                Overall Adherence
+              </span>
+              <CheckCircle2 className="w-4 h-4 text-[var(--accent-primary)]" />
             </div>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-3xl font-bold font-mono text-slate-900 dark:text-white">
+            <div className="flex items-baseline gap-2.5">
+              <span className="text-3xl font-semibold font-mono tabular-nums text-[var(--text-primary)]">
                 <AnimatedCounter value={avgHabitAdherence} suffix="%" />
               </span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
-                {avgHabitAdherence >= 80 ? 'Elite Tier' : 'In Progress'}
+              <span className="text-xs font-medium text-[var(--accent-primary)]">
+                {avgHabitAdherence >= 80 ? 'Steady Rhythm' : 'In Progress'}
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-2">Across all {safeHabits.length} monthly routines</p>
+            <p className="text-xs text-[var(--text-muted)] mt-2 tabular-nums">
+              Across {safeHabits.length} monthly habits
+            </p>
           </div>
         </TiltCard>
 
-        <TiltCard glowBorder={true} glowColor="indigo" tiltIntensity={10} highContrast={highContrast}>
-          <div className="p-5">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">Deep Work Hours</span>
-              <div className="p-2 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60 shadow-xs">
-                <Zap className="w-4 h-4" />
-              </div>
+        <TiltCard highContrast={highContrast}>
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
+                Deep Work Hours
+              </span>
+              <Zap className="w-4 h-4 text-[var(--accent-amber)]" />
             </div>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-3xl font-bold font-mono text-slate-900 dark:text-white">
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl font-semibold font-mono tabular-nums text-[var(--text-primary)]">
                 <AnimatedCounter value={Math.round(categoryHours.deep_work * 10) / 10} decimals={1} suffix="h" />
               </span>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-300">logged</span>
+              <span className="text-xs text-[var(--text-muted)]">logged</span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-2">High-leverage focused execution</p>
+            <p className="text-xs text-[var(--text-muted)] mt-2">High-leverage execution</p>
           </div>
         </TiltCard>
 
-        <TiltCard glowBorder={true} glowColor="cyan" tiltIntensity={10} highContrast={highContrast}>
-          <div className="p-5">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">Total Block Hours</span>
-              <div className="p-2 rounded-xl bg-sky-100 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400 border border-sky-200/60 dark:border-sky-800/60 shadow-xs">
-                <BarChart3 className="w-4 h-4" />
-              </div>
+        <TiltCard highContrast={highContrast}>
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
+                Total Block Hours
+              </span>
+              <BarChart3 className="w-4 h-4 text-[var(--accent-primary)]" />
             </div>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-3xl font-bold font-mono text-slate-900 dark:text-white">
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl font-semibold font-mono tabular-nums text-[var(--text-primary)]">
                 <AnimatedCounter value={Math.round(totalLoggedHours * 10) / 10} decimals={1} suffix="h" />
               </span>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-300">total time</span>
+              <span className="text-xs text-[var(--text-muted)]">total time</span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-2">Structured intentional living</p>
+            <p className="text-xs text-[var(--text-muted)] mt-2">Structured living</p>
           </div>
         </TiltCard>
 
-        <TiltCard glowBorder={true} glowColor="emerald" tiltIntensity={10} highContrast={highContrast}>
-          <div className="p-5">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">Active Month</span>
-              <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60 shadow-xs">
-                <Calendar className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold text-slate-900 dark:text-white">
-                {new Date(year, monthIndex).toLocaleString('default', { month: 'short', year: 'numeric' })}
+        <TiltCard highContrast={highContrast}>
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
+                Active Month
               </span>
+              <Calendar className="w-4 h-4 text-[var(--text-muted)]" />
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-2">{totalDays} days in measurement cycle</p>
+            <div className="font-display text-2xl font-medium text-[var(--text-primary)]">
+              {new Date(year, monthIndex).toLocaleString('default', { month: 'short', year: 'numeric' })}
+            </div>
+            <p className="text-xs text-[var(--text-muted)] mt-2 tabular-nums">
+              {totalDays} days in cycle
+            </p>
           </div>
         </TiltCard>
       </div>
 
-      {/* 3. GitHub-Style 365-Day Annual Consistency Heatmap */}
+      {/* 365-Day Annual Consistency Heatmap */}
       <AnnualHeatmap
         year={year}
         habits={safeHabits}
@@ -280,25 +339,31 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         onClearHeatmap={onClearHeatmap}
       />
 
-      {/* 4. Donut + Consistency Trendline */}
+      {/* Time Distribution + 30-Day Consistency Trendline */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Category Time Distribution Donut Chart */}
-        <TiltCard tiltIntensity={6} highContrast={highContrast} interactive={false}>
-          <div className="p-6 flex flex-col justify-between h-full">
+        <TiltCard highContrast={highContrast} interactive={false}>
+          <div className="p-6 sm:p-7 flex flex-col justify-between h-full">
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-                  <PieIcon className="w-4 h-4 text-cyan-500" /> Time Distribution
+                <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                  <PieIcon className="w-4 h-4 text-[var(--accent-primary)]" />
+                  <span>Time Distribution</span>
                 </h3>
-                <span className="text-xs text-slate-600 dark:text-slate-300 font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/60">
+                <span className="text-xs text-[var(--text-muted)] font-mono tabular-nums">
                   {Math.round(totalLoggedHours)} hrs
                 </span>
               </div>
 
-              {/* Custom SVG Donut */}
-              <div className="flex items-center justify-center my-4 relative">
-                <svg width="180" height="180" viewBox="0 0 42 42" className="transform -rotate-90">
-                  <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="currentColor" strokeWidth="6" className="text-slate-100 dark:text-slate-800/80" />
+              <div className="flex items-center justify-center my-5 relative">
+                <svg width="176" height="176" viewBox="0 0 42 42" className="transform -rotate-90">
+                  <circle
+                    cx="21"
+                    cy="21"
+                    r="15.91549430918954"
+                    fill="transparent"
+                    stroke="var(--bg-inset)"
+                    strokeWidth="5.5"
+                  />
                   {donutSlices.map((slice, idx) => (
                     <circle
                       key={idx}
@@ -307,33 +372,38 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                       r="15.91549430918954"
                       fill="transparent"
                       stroke={slice.color}
-                      strokeWidth="6"
+                      strokeWidth="5.5"
                       strokeDasharray={`${slice.strokeDash} ${100 - slice.strokeDash}`}
                       strokeDashoffset={slice.strokeOffset}
-                      className="transition-all duration-700 ease-out"
+                      className="transition-all duration-300 ease-out"
                     />
                   ))}
                 </svg>
 
                 <div className="absolute flex flex-col items-center justify-center text-center">
-                  <span className="text-xl font-bold font-mono text-slate-900 dark:text-white">
+                  <span className="text-xl font-semibold font-mono tabular-nums text-[var(--text-primary)]">
                     {Math.round(totalLoggedHours)}h
                   </span>
-                  <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium">Logged</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Logged</span>
                 </div>
               </div>
 
-              {/* Category Legend */}
-              <div className="space-y-2 mt-4">
+              <div className="space-y-2.5 mt-4">
                 {donutSlices.map((item, idx) => (
                   <div key={idx} className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
-                      <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                      <span className="text-slate-700 dark:text-slate-300 capitalize">{item.category.replace('_', ' ')}</span>
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                      <span className="text-[var(--text-secondary)] capitalize">
+                        {item.category.replace('_', ' ')}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-slate-600 dark:text-slate-300">{Math.round(item.hours * 10) / 10}h</span>
-                      <span className="font-mono font-semibold text-slate-900 dark:text-white w-8 text-right">{item.percentage}%</span>
+                    <div className="flex items-center gap-3 font-mono tabular-nums">
+                      <span className="text-[var(--text-muted)]">
+                        {Math.round(item.hours * 10) / 10}h
+                      </span>
+                      <span className="font-semibold text-[var(--text-primary)] w-9 text-right">
+                        {item.percentage}%
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -342,80 +412,93 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           </div>
         </TiltCard>
 
-        {/* 30-Day Consistency Trendline Curve */}
         <div className="lg:col-span-2">
-          <TiltCard tiltIntensity={6} highContrast={highContrast} interactive={false}>
-            <div className="p-6 flex flex-col justify-between h-full">
+          <TiltCard highContrast={highContrast} interactive={false}>
+            <div className="p-6 sm:p-7 flex flex-col justify-between h-full">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-                      <TrendingUp className="w-4 h-4 text-emerald-500" /> 30-Day Consistency Trendline
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4 text-[var(--accent-primary)]" />
+                      <span>30-Day Consistency Trendline</span>
                     </h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
                       Daily habit completion percentage across the active month
                     </p>
                   </div>
-                  <span className="text-xs font-mono text-emerald-500 dark:text-emerald-400 font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900/60">
-                    Avg: {avgHabitAdherence}%
+                  <span className="text-xs font-mono tabular-nums text-[var(--accent-primary)] font-semibold">
+                    Avg {avgHabitAdherence}%
                   </span>
                 </div>
 
-                {/* SVG Curve Canvas */}
-                <div className="w-full overflow-hidden my-2">
+                <div className="w-full overflow-hidden my-3">
                   <svg viewBox={`0 0 ${graphWidth} ${graphHeight}`} className="w-full h-44 overflow-visible">
                     <defs>
                       <linearGradient id="curveGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.4" />
-                        <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.0" />
+                        <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.22" />
+                        <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0.0" />
                       </linearGradient>
                     </defs>
 
-                    {/* Horizontal Grid lines */}
                     {[0, 25, 50, 75, 100].map((pct) => {
                       const yPos = graphHeight - paddingY - (pct / 100) * usableHeight;
                       return (
                         <g key={pct}>
-                          <line x1={paddingX} y1={yPos} x2={graphWidth - paddingX} y2={yPos} stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" className="text-slate-200 dark:text-slate-800" />
-                          <text x={paddingX - 4} y={yPos + 3} textAnchor="end" className="text-[9px] fill-slate-600 dark:fill-slate-300 font-mono">
+                          <line
+                            x1={paddingX}
+                            y1={yPos}
+                            x2={graphWidth - paddingX}
+                            y2={yPos}
+                            stroke="var(--border-hairline)"
+                            strokeWidth="1"
+                            strokeDasharray="3 3"
+                          />
+                          <text
+                            x={paddingX - 4}
+                            y={yPos + 3}
+                            textAnchor="end"
+                            fill="var(--text-muted)"
+                            className="text-[9px] font-mono tabular-nums"
+                          >
                             {pct}%
                           </text>
                         </g>
                       );
                     })}
 
-                    {/* Area fill */}
                     {areaPath && <path d={areaPath} fill="url(#curveGradient)" />}
 
-                    {/* Glowing Stroke Line */}
                     {linePath && (
                       <path
                         d={linePath}
                         fill="none"
-                        stroke="#06b6d4"
-                        strokeWidth="3"
+                        stroke="var(--accent-primary)"
+                        strokeWidth="2.5"
                         strokeLinecap="round"
-                        className="drop-shadow-[0_0_8px_rgba(6,182,212,0.6)]"
                       />
                     )}
 
-                    {/* Data Points */}
                     {points.map((p, idx) => (
                       <circle
                         key={idx}
                         cx={p.x}
                         cy={p.y}
-                        r="3.5"
-                        className="fill-cyan-500 stroke-white dark:stroke-slate-900 stroke-2 transition-all hover:r-5 cursor-pointer"
+                        r="3"
+                        fill="var(--accent-primary)"
+                        stroke="var(--bg-surface)"
+                        strokeWidth="2"
+                        className="cursor-pointer"
                       >
-                        <title>Day {p.day}: {p.percentage}%</title>
+                        <title>
+                          Day {p.day}: {p.percentage}%
+                        </title>
                       </circle>
                     ))}
                   </svg>
                 </div>
               </div>
 
-              <div className="flex justify-between items-center text-[11px] text-slate-600 dark:text-slate-300 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex justify-between items-center text-[11px] font-mono tabular-nums text-[var(--text-muted)] pt-3 border-t border-[var(--border-hairline)]">
                 <span>Day 1</span>
                 <span>Day {Math.round(totalDays / 2)}</span>
                 <span>Day {totalDays}</span>
@@ -425,15 +508,192 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         </div>
       </div>
 
-      {/* 5. Habit Adherence Breakdown Bar Chart */}
-      <TiltCard tiltIntensity={6} highContrast={highContrast} interactive={false}>
-        <div className="p-6">
+      {/* Deep Planning & Strategy Systems */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* 24-Hour Reality Donut */}
+        <section className={`rounded-2xl p-6 sm:p-7 hardware-accelerated ${cardSurface}`}>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              24-Hour Reality Allocation
+            </h3>
+            <span className="text-xs font-mono tabular-nums text-[var(--accent-amber)] font-semibold">
+              24h Blueprint
+            </span>
+          </div>
+
+          <div className="h-44 w-full relative flex items-center justify-center">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={REALITY_DONUT_DATA}
+                  innerRadius={48}
+                  outerRadius={68}
+                  paddingAngle={2}
+                  dataKey="hours"
+                  stroke="none"
+                >
+                  {REALITY_DONUT_DATA.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (active && payload && payload.length) {
+                      const data = payload[0].payload;
+                      return (
+                        <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs border border-[var(--border-strong)] shadow-xl space-y-0.5">
+                          <p className="font-semibold" style={{ color: data.color }}>
+                            {data.name}
+                          </p>
+                          <p className="text-[var(--text-muted)] font-mono tabular-nums">
+                            {data.hours} Hours ({Math.round((data.hours / 24) * 100)}%)
+                          </p>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span className="text-xl font-semibold font-mono tabular-nums text-[var(--accent-amber)]">4h</span>
+              <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                Golden Block
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-3 border-t border-[var(--border-hairline)]">
+            {REALITY_DONUT_DATA.map((item) => (
+              <div key={item.name} className="flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                  <span className="text-[var(--text-secondary)] truncate">{item.name}</span>
+                </div>
+                <span className="font-mono tabular-nums font-medium text-[var(--text-primary)] shrink-0">
+                  {item.hours}h
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 50/50 Skill Lab Split Bar */}
+        <section className={`rounded-2xl p-6 sm:p-7 flex flex-col justify-between hardware-accelerated ${cardSurface}`}>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                50/50 Skill Lab Split
+              </h3>
+              <span className="text-xs font-mono tabular-nums text-[var(--accent-primary)] font-semibold">
+                {splitRatio}% Build
+              </span>
+            </div>
+
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+              Balance theory and study against hands-on building to prevent passive learning loops.
+            </p>
+
+            <div className="space-y-2 pt-2">
+              <div className="flex justify-between text-xs font-mono tabular-nums">
+                <span className="text-[var(--accent-amber)] inline-flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  Theory: {absorptionMins}m
+                </span>
+                <span className="text-[var(--accent-primary)] inline-flex items-center gap-1.5">
+                  <Hammer className="w-3.5 h-3.5" />
+                  Build: {buildingMins}m
+                </span>
+              </div>
+              <div className="w-full h-2.5 rounded-full bg-[var(--bg-inset)] overflow-hidden flex">
+                <div
+                  className="bg-[var(--accent-amber)] h-full transition-all duration-300 ease-out"
+                  style={{ width: `${100 - splitRatio}%` }}
+                />
+                <div
+                  className="bg-[var(--accent-primary)] h-full transition-all duration-300 ease-out"
+                  style={{ width: `${splitRatio}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-4 mt-4 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs text-[var(--text-muted)]">
+            <span>Target Equilibrium</span>
+            <span className="font-mono tabular-nums text-[var(--text-secondary)]">50% Study / 50% Build</span>
+          </div>
+        </section>
+
+        {/* 4-Pillar Skill Audit */}
+        <section className={`rounded-2xl p-6 sm:p-7 space-y-4 hardware-accelerated ${cardSurface}`}>
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)]" />
+              <span>4-Pillar Skill Audit</span>
+            </h3>
+            <span className="text-xs font-mono tabular-nums font-semibold text-[var(--accent-primary)]">
+              {activeProjectScore}/100
+            </span>
+          </div>
+
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {DEFAULT_SKILL_PROJECTS.map((proj) => (
+              <button
+                key={proj.id}
+                type="button"
+                onClick={() => {
+                  playHapticClick('subtle');
+                  setSelectedProjectId(proj.id);
+                }}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-colors duration-200 ${
+                  proj.id === selectedProjectId
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] font-semibold'
+                    : 'bg-[var(--bg-inset)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {proj.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-3 pt-1">
+            {[
+              { label: 'Market Demand', value: activeProject.demand, color: 'bg-[var(--accent-primary)]' },
+              { label: 'Monetization Leverage', value: activeProject.monetization, color: 'bg-[var(--accent-amber)]' },
+              { label: 'Scalability Potential', value: activeProject.scalability, color: 'bg-[var(--accent-primary)]' },
+              { label: 'Sustainability', value: activeProject.sustainability, color: 'bg-[var(--text-secondary)]' },
+            ].map((metric) => (
+              <div key={metric.label} className="space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="text-[var(--text-secondary)]">{metric.label}</span>
+                  <span className="font-mono tabular-nums font-semibold text-[var(--text-primary)]">
+                    {metric.value}%
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-[var(--bg-inset)] overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ease-out ${metric.color}`}
+                    style={{ width: `${metric.value}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Habit Target Adherence Breakdown */}
+      <TiltCard highContrast={highContrast} interactive={false}>
+        <div className="p-6 sm:p-7">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-                <Target className="w-4 h-4 text-indigo-500" /> Habit Target Adherence Breakdown
+              <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                <Target className="w-4 h-4 text-[var(--accent-primary)]" />
+                <span>Habit Target Adherence Breakdown</span>
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Completed days vs required monthly targets for each discipline
               </p>
             </div>
@@ -447,17 +707,19 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
                       <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: habit.color }} />
-                      <span className="font-semibold text-slate-900 dark:text-white">{habit.name}</span>
-                      <span className="text-[10px] text-slate-600 dark:text-slate-300 capitalize">({habit.category.replace('_', ' ')})</span>
+                      <span className="font-medium text-[var(--text-primary)]">{habit.name}</span>
+                      <span className="text-[11px] text-[var(--text-muted)] capitalize">
+                        ({habit.category.replace('_', ' ')})
+                      </span>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-slate-600 dark:text-slate-300">
+                    <div className="flex items-center gap-3 font-mono tabular-nums">
+                      <span className="text-[var(--text-muted)]">
                         {completed} / {target} days
                       </span>
                       <span
-                        className={`font-mono font-bold w-12 text-right ${
-                          isGoalMet ? 'text-emerald-500 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'
+                        className={`font-semibold w-12 text-right ${
+                          isGoalMet ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'
                         }`}
                       >
                         {adherenceRate}%
@@ -465,15 +727,15 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="w-full bg-slate-100 dark:bg-slate-800/80 h-2.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-[var(--bg-inset)] h-2 rounded-full overflow-hidden">
                     <motion.div
-                      className="h-full rounded-full transition-all duration-700"
+                      className="h-full rounded-full"
                       style={{
-                        backgroundColor: isGoalMet ? '#10b981' : habit.color,
-                        boxShadow: isGoalMet ? '0 0 10px rgba(16,185,129,0.4)' : undefined,
+                        backgroundColor: isGoalMet ? 'var(--accent-primary)' : habit.color,
                       }}
                       initial={{ width: 0 }}
                       animate={{ width: `${adherenceRate}%` }}
+                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                     />
                   </div>
                 </div>

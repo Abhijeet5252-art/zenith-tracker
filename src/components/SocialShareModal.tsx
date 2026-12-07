@@ -16,8 +16,7 @@ import {
   Square,
   Check
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
-import { HabitItem, UserProfile } from '../types';
+import { HabitItem, UserProfile, DayHabitState } from '../types';
 import { playHapticClick } from '../services/soundService';
 
 export type ShareFormat = 'story' | 'landscape' | 'square'; // 9:16 | 16:9 | 1:1
@@ -30,7 +29,7 @@ interface SocialShareModalProps {
   consistencyScore: number;
   selectedMonth: string;
   habits: HabitItem[];
-  habitData: { [habitId: string]: { [day: number]: boolean } };
+  habitData: { [habitId: string]: DayHabitState };
   currentUser?: UserProfile | null;
   totalFocusMinutes?: number;
 }
@@ -91,28 +90,28 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
     // 1. Background Gradient
     const bgGrad = ctx.createLinearGradient(0, 0, width, height);
     if (theme === 'emerald') {
-      bgGrad.addColorStop(0, '#021812');
-      bgGrad.addColorStop(0.5, '#042f24');
-      bgGrad.addColorStop(1, '#020e0b');
+      bgGrad.addColorStop(0, '#0d1512');
+      bgGrad.addColorStop(0.5, '#13241d');
+      bgGrad.addColorStop(1, '#090d0b');
     } else if (theme === 'sunset') {
-      bgGrad.addColorStop(0, '#1c0919');
-      bgGrad.addColorStop(0.5, '#3b112c');
-      bgGrad.addColorStop(1, '#110515');
+      bgGrad.addColorStop(0, '#1c120d');
+      bgGrad.addColorStop(0.5, '#2d1c13');
+      bgGrad.addColorStop(1, '#120b08');
     } else if (theme === 'quartz') {
-      bgGrad.addColorStop(0, '#0f172a');
-      bgGrad.addColorStop(0.5, '#1e293b');
-      bgGrad.addColorStop(1, '#020617');
+      bgGrad.addColorStop(0, '#f6f4ef');
+      bgGrad.addColorStop(0.5, '#efece4');
+      bgGrad.addColorStop(1, '#f6f4ef');
     } else {
       // Obsidian
-      bgGrad.addColorStop(0, '#030712');
-      bgGrad.addColorStop(0.5, '#111827');
-      bgGrad.addColorStop(1, '#030712');
+      bgGrad.addColorStop(0, '#0d0f0e');
+      bgGrad.addColorStop(0.5, '#141715');
+      bgGrad.addColorStop(1, '#0d0f0e');
     }
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
     // 2. Subtle Grid overlay pattern
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.strokeStyle = theme === 'quartz' ? 'rgba(28, 30, 28, 0.05)' : 'rgba(236, 234, 228, 0.04)';
     ctx.lineWidth = 1;
     const gridSize = 60;
     for (let x = 0; x < width; x += gridSize) {
@@ -130,8 +129,8 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
 
     // 3. Glowing Accent Orbs
     const orbGrad = ctx.createRadialGradient(width * 0.8, height * 0.2, 20, width * 0.8, height * 0.2, width * 0.5);
-    const accentColor = theme === 'emerald' ? '#10b981' : theme === 'sunset' ? '#f43f5e' : theme === 'quartz' ? '#38bdf8' : '#6366f1';
-    orbGrad.addColorStop(0, accentColor + '33');
+    const accentColor = theme === 'emerald' ? '#78b896' : theme === 'sunset' ? '#e0a958' : theme === 'quartz' ? '#2f6f52' : '#78b896';
+    orbGrad.addColorStop(0, accentColor + '28');
     orbGrad.addColorStop(1, 'transparent');
     ctx.fillStyle = orbGrad;
     ctx.fillRect(0, 0, width, height);
@@ -160,15 +159,14 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
     ctx.textAlign = 'left';
 
     // 6. User Profile Strip
-    const userName = currentUser?.name || 'High Performer';
-    const userRank = currentUser?.rank || 'Monk Mode';
+    const userName = currentUser?.name || 'Zenith Operator';
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 44px sans-serif';
     ctx.fillText(userName, 70, format === 'landscape' ? 200 : 230);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
     ctx.font = '26px sans-serif';
-    ctx.fillText(`Rank: ${userRank} • Level ${currentUser?.level || 4}`, 70, format === 'landscape' ? 240 : 275);
+    ctx.fillText(`${monthLabel} Consistency Report`, 70, format === 'landscape' ? 240 : 275);
 
     // 7. Metric Cards (Streak & Consistency Dial)
     const cardY = format === 'landscape' ? 280 : format === 'square' ? 330 : 360;
@@ -297,12 +295,6 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-
-    confetti({
-      particleCount: 60,
-      spread: 70,
-      origin: { y: 0.6 },
-    });
   };
 
   const handleCopyImage = async () => {
@@ -337,45 +329,46 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
+      <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm overflow-y-auto">
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 15 }}
+          initial={{ opacity: 0, scale: 0.96, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          className="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-4xl p-6 shadow-2xl relative max-h-[90vh] flex flex-col"
+          exit={{ opacity: 0, scale: 0.96, y: 8 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="modal-content bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl w-full max-w-4xl p-6 shadow-2xl relative max-h-[90vh] flex flex-col"
         >
           {/* Header */}
-          <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+          <div className="flex items-center justify-between pb-4 border-b border-[var(--border-hairline)]">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+              <div className="w-10 h-10 rounded-xl bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/25 flex items-center justify-center text-[var(--accent-primary)]">
                 <Share2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-slate-100">Discipline Achievement Card</h3>
-                <p className="text-xs text-slate-400">Export high-resolution story or post snapshot for social media</p>
+                <h3 className="text-lg font-display font-semibold text-[var(--text-primary)]">Discipline Summary Card</h3>
+                <p className="text-xs text-[var(--text-muted)]">Export high-resolution story or post snapshot for social media</p>
               </div>
             </div>
             <button
               onClick={() => { playHapticClick('crisp'); onClose(); }}
-              className="p-2 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+              className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Controls Bar */}
-          <div className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-slate-800">
+          <div className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-[var(--border-hairline)]">
             {/* Format Switcher */}
             <div>
-              <label className="text-xs font-semibold text-slate-300 mb-2 block">Aspect Ratio</label>
+              <label className="text-xs font-semibold text-[var(--text-secondary)] mb-2 block">Aspect Ratio</label>
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => { playHapticClick('crisp'); setFormat('story'); }}
                   className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-medium border transition-colors ${
                     format === 'story'
-                      ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300'
-                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)]/50 text-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Smartphone className="w-4 h-4" />
@@ -386,8 +379,8 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
                   onClick={() => { playHapticClick('crisp'); setFormat('landscape'); }}
                   className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-medium border transition-colors ${
                     format === 'landscape'
-                      ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300'
-                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)]/50 text-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Monitor className="w-4 h-4" />
@@ -398,8 +391,8 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
                   onClick={() => { playHapticClick('crisp'); setFormat('square'); }}
                   className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-medium border transition-colors ${
                     format === 'square'
-                      ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300'
-                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)]/50 text-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Square className="w-4 h-4" />
@@ -410,13 +403,13 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
 
             {/* Theme Selector */}
             <div>
-              <label className="text-xs font-semibold text-slate-300 mb-2 block">Card Theme</label>
+              <label className="text-xs font-semibold text-[var(--text-secondary)] mb-2 block">Card Theme</label>
               <div className="grid grid-cols-4 gap-2">
                 {[
-                  { id: 'emerald', label: 'Emerald', color: 'bg-emerald-500' },
-                  { id: 'sunset', label: 'Sunset', color: 'bg-rose-500' },
-                  { id: 'quartz', label: 'Quartz', color: 'bg-sky-500' },
-                  { id: 'obsidian', label: 'Obsidian', color: 'bg-indigo-500' },
+                  { id: 'obsidian', label: 'Obsidian', color: 'bg-[#141715] border border-white/25' },
+                  { id: 'emerald', label: 'Sage', color: 'bg-[#78b896]' },
+                  { id: 'sunset', label: 'Amber', color: 'bg-[#e0a958]' },
+                  { id: 'quartz', label: 'Paper', color: 'bg-[#f6f4ef] border border-black/20' },
                 ].map((t) => (
                   <button
                     key={t.id}
@@ -424,8 +417,8 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
                     onClick={() => { playHapticClick('crisp'); setTheme(t.id as ShareTheme); }}
                     className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-medium border transition-colors ${
                       theme === t.id
-                        ? 'bg-slate-700 border-white/50 text-white'
-                        : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200'
+                        ? 'bg-[var(--bg-surface)] border-[var(--accent-primary)] text-[var(--text-primary)]'
+                        : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <span className={`w-2.5 h-2.5 rounded-full ${t.color}`} />
@@ -437,17 +430,17 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
           </div>
 
           {/* Canvas Live Preview Frame */}
-          <div className="flex-1 min-h-0 py-4 flex items-center justify-center overflow-auto bg-slate-950/60 rounded-xl my-3 p-4">
+          <div className="flex-1 min-h-0 py-4 flex items-center justify-center overflow-auto bg-[var(--bg-inset)] rounded-xl my-3 p-4">
             <canvas
               ref={canvasRef}
-              className={`rounded-xl shadow-2xl border border-slate-800 max-h-[46vh] w-auto object-contain`}
+              className="rounded-xl shadow-xl border border-[var(--border-hairline)] max-h-[46vh] w-auto object-contain"
             />
           </div>
 
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <div className="flex items-center gap-2 text-xs text-slate-400">
-              <Sparkles className="w-4 h-4 text-cyan-400" />
+            <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+              <Sparkles className="w-4 h-4 text-[var(--accent-primary)]" />
               <span>Perfect for Instagram Stories, Twitter / X, & LinkedIn</span>
             </div>
 
@@ -455,16 +448,16 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
               <button
                 type="button"
                 onClick={handleCopyImage}
-                className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs rounded-xl border border-slate-700 transition-colors"
+                className="flex items-center gap-2 px-4 py-2.5 bg-[var(--bg-inset)] hover:border-[var(--accent-primary)]/40 text-[var(--text-primary)] font-medium text-xs rounded-xl border border-[var(--border-strong)] transition-colors"
               >
-                {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                {copied ? <Check className="w-4 h-4 text-[var(--accent-primary)]" /> : <Copy className="w-4 h-4" />}
                 <span>{copied ? 'Copied to Clipboard!' : 'Copy Image'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleDownload}
-                className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-semibold text-xs rounded-xl shadow-lg shadow-cyan-950/40 transition-all active:scale-95"
+                className="flex items-center gap-2 px-5 py-2.5 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] font-semibold text-xs rounded-xl transition-colors active:scale-95"
               >
                 <Download className="w-4 h-4" />
                 <span>Download PNG</span>

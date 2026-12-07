@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { HabitItem, RoutineTask, DailyFocusRating } from '../types';
+import { HabitItem, RoutineTask, DailyFocusRating, DayHabitState } from '../types';
 import { 
   calculateDurationHours, 
   formatLocalDateToYMD, 
@@ -30,7 +30,7 @@ import { playHapticClick } from '../services/soundService';
 interface AnnualHeatmapProps {
   year?: number;
   habits: HabitItem[];
-  habitRecords: { [monthKey: string]: { [habitId: string]: { [day: number]: boolean } } };
+  habitRecords: { [monthKey: string]: { [habitId: string]: DayHabitState } };
   allTasks?: { [dateStr: string]: RoutineTask[] };
   dailyRatings?: { [dateStr: string]: DailyFocusRating };
   highContrast?: boolean;
@@ -51,13 +51,18 @@ export interface DayCellData {
   deepWorkHours: number;
   executionRatePct: number;
   intensityLevel: 0 | 1 | 2 | 3 | 4;
-  xpEarned: number;
   rating?: number;
   isToday?: boolean;
   isFuture?: boolean;
 }
 
 type HeatmapViewMode = 'panorama' | 'monthly' | 'quarterly';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_FULL_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June', 
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
 
 export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
   year = 2026,
@@ -79,12 +84,6 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
   } | null>(null);
   const [clickedDay, setClickedDay] = useState<DayCellData | null>(null);
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
-
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const monthFullNames = [
-    'January', 'February', 'March', 'April', 'May', 'June', 
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
 
   // Generate 365/366 day dataset for the year
   const heatmapData = useMemo(() => {
@@ -153,7 +152,6 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
       }
 
       const rating = dailyRatings[dateStr]?.rating || (intensity >= 3 ? 5 : intensity >= 1 ? 4 : 0);
-      const xpEarned = isFuture ? 0 : completedHabits * 15 + Math.round(deepWorkHours * 25) + (executionRate === 100 ? 250 : 50);
 
       if (intensity > 0) {
         activeDaysCount++;
@@ -177,7 +175,6 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
         deepWorkHours: Math.round(deepWorkHours * 10) / 10,
         executionRatePct: executionRate,
         intensityLevel: intensity,
-        xpEarned,
         rating,
         isToday,
         isFuture,
@@ -195,30 +192,30 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
     };
   }, [selectedYear, habits, habitRecords, allTasks, dailyRatings]);
 
-  // Intensity color map
+  // Intensity color map (Warm Sage scale)
   const getCellColor = (level: 0 | 1 | 2 | 3 | 4, isToday = false) => {
     let base = '';
     switch (level) {
       case 0:
-        base = 'bg-slate-100 dark:bg-[#182133] border-slate-200/60 dark:border-slate-800 text-slate-400';
+        base = 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-muted)]';
         break;
       case 1:
-        base = 'bg-emerald-950/80 dark:bg-emerald-950/90 border-emerald-800/80 text-emerald-300';
+        base = 'bg-[#2f6f52]/20 dark:bg-[#78b896]/20 border-[#2f6f52]/30 dark:border-[#78b896]/30 text-[var(--text-primary)]';
         break;
       case 2:
-        base = 'bg-emerald-700 dark:bg-emerald-700 border-emerald-600 text-white';
+        base = 'bg-[#2f6f52]/45 dark:bg-[#78b896]/45 border-[#2f6f52]/55 dark:border-[#78b896]/55 text-[var(--text-primary)]';
         break;
       case 3:
-        base = 'bg-emerald-500 dark:bg-emerald-500 border-emerald-400 text-white shadow-[0_0_8px_rgba(16,185,129,0.35)]';
+        base = 'bg-[#2f6f52]/75 dark:bg-[#78b896]/75 border-[#2f6f52]/80 dark:border-[#78b896]/80 text-[var(--accent-primary-fg)]';
         break;
       case 4:
-        base = 'bg-emerald-400 dark:bg-[#10b981] border-emerald-300 text-white shadow-[0_0_12px_rgba(16,185,129,0.6)]';
+        base = 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-[var(--accent-primary-fg)]';
         break;
       default:
-        base = 'bg-slate-100 dark:bg-slate-800';
+        base = 'bg-[var(--bg-inset)] border-[var(--border-hairline)]';
     }
     if (isToday) {
-      base += ' ring-2 ring-cyan-400 ring-offset-1 dark:ring-offset-[#0b1329]';
+      base += ' ring-2 ring-[var(--accent-amber)] ring-offset-1 ring-offset-[var(--bg-surface)]';
     }
     return base;
   };
@@ -241,7 +238,7 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
       if (firstDayOfMonth) {
         const startCol = firstDayOfMonth.weekIndex;
         monthCols.push({
-          monthName: months[m],
+          monthName: MONTHS[m],
           monthIndex: m,
           startCol,
           span: 0,
@@ -257,7 +254,7 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
     }
 
     return { weeks: cols, monthHeaderPositions: monthCols };
-  }, [heatmapData, months]);
+  }, [heatmapData]);
 
   // Group days by month for the 12-Month Matrix View
   const monthlyData = useMemo(() => {
@@ -282,8 +279,8 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
 
       monthGroups.push({
         monthIndex: m,
-        monthName: months[m],
-        fullName: monthFullNames[m],
+        monthName: MONTHS[m],
+        fullName: MONTH_FULL_NAMES[m],
         days: monthDays,
         firstDayOfWeek: firstDay,
         totalDays: monthDays.length,
@@ -294,7 +291,7 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
     }
 
     return monthGroups;
-  }, [heatmapData, months, monthFullNames]);
+  }, [heatmapData]);
 
   return (
     <TiltCard
@@ -305,22 +302,22 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
       interactive={false}
       className="w-full"
     >
-      <div className="p-6 sm:p-7 space-y-6">
+      <div className="p-6 sm:p-8 space-y-6">
         {/* Header Bar */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 border border-emerald-500/20 shadow-xs">
+            <div className="flex items-center gap-2.5">
+              <span className="p-1.5 rounded-lg bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
                 <Calendar className="w-4 h-4" />
               </span>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+              <h3 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight font-display">
                 365-Day Annual Consistency Heatmap
               </h3>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 uppercase tracking-wider">
+              <span className="text-[11px] font-medium text-[var(--accent-primary)]">
                 Precision Aligned
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-[var(--text-muted)]">
               Interactive visualization of combined habit executions, deep work intensity, and discipline momentum.
             </p>
           </div>
@@ -328,16 +325,16 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
           {/* Top Controls: View Selector & Year Selector */}
           <div className="flex flex-wrap items-center gap-2.5">
             {/* View Mode Toggle */}
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900/80 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
+            <div className="flex items-center gap-1 p-1 bg-[var(--bg-inset)] rounded-xl border border-[var(--border-hairline)] text-xs">
               <button
                 onClick={() => {
                   playHapticClick('thock');
                   setViewMode('panorama');
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   viewMode === 'panorama'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
                 title="53-Week Annual Timeline Panorama"
               >
@@ -350,10 +347,10 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                   playHapticClick('thock');
                   setViewMode('monthly');
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   viewMode === 'monthly'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
                 title="12-Month Calendar Breakdown"
               >
@@ -366,10 +363,10 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                   playHapticClick('thock');
                   setViewMode('quarterly');
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   viewMode === 'quarterly'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
                 title="Quarterly Deep Dive"
               >
@@ -379,15 +376,15 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
             </div>
 
             {/* Year Switcher */}
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900/80 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
+            <div className="flex items-center gap-1 p-1 bg-[var(--bg-inset)] rounded-xl border border-[var(--border-hairline)] text-xs">
               {[2025, 2026].map((yr) => (
                 <button
                   key={yr}
                   onClick={() => setSelectedYear(yr)}
-                  className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold tabular-nums transition-colors ${
                     selectedYear === yr
-                      ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {yr}
@@ -398,13 +395,12 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
             {/* Clear Button */}
             {onClearHeatmap && (
               <motion.button
-                whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => {
                   playHapticClick('thock');
                   setIsClearModalOpen(true);
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-red-50 dark:bg-slate-900/80 dark:hover:bg-red-950/40 text-slate-700 hover:text-red-600 dark:text-slate-300 dark:hover:text-red-400 border border-slate-300/80 hover:border-red-200 dark:border-slate-800 dark:hover:border-red-900/50 transition-colors shadow-xs"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--bg-inset)] hover:bg-rose-500/10 text-[var(--text-secondary)] hover:text-rose-500 border border-[var(--border-hairline)] hover:border-rose-500/30 transition-colors"
                 title="Clear 365-Day Annual Heatmap history for a fresh start"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -415,52 +411,52 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
         </div>
 
         {/* Metric Summary Counters */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80">
-            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider block">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <div className="p-4 rounded-xl bg-[var(--bg-inset)]/60 border border-[var(--border-hairline)]">
+            <span className="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider block">
               Active Days
             </span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
+              <span className="text-xl font-semibold font-mono tabular-nums text-[var(--accent-primary)]">
                 {heatmapData.activeDaysCount}
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-300">/ {heatmapData.totalDays}d</span>
+              <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">/ {heatmapData.totalDays}d</span>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80">
-            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider block">
+          <div className="p-4 rounded-xl bg-[var(--bg-inset)]/60 border border-[var(--border-hairline)]">
+            <span className="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider block">
               Annual Deep Work
             </span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-xl font-bold font-mono text-cyan-600 dark:text-cyan-400">
+              <span className="text-xl font-semibold font-mono tabular-nums text-[var(--text-primary)]">
                 {heatmapData.totalAnnualDeepWorkHours}h
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-300">logged</span>
+              <span className="text-xs text-[var(--text-muted)]">logged</span>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80">
-            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider block">
+          <div className="p-4 rounded-xl bg-[var(--bg-inset)]/60 border border-[var(--border-hairline)]">
+            <span className="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider block">
               Habit Repetitions
             </span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-xl font-bold font-mono text-indigo-600 dark:text-indigo-400">
+              <span className="text-xl font-semibold font-mono tabular-nums text-[var(--text-primary)]">
                 {heatmapData.totalAnnualHabitChecks}
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-300">checks</span>
+              <span className="text-xs text-[var(--text-muted)]">checks</span>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80">
-            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider block">
+          <div className="p-4 rounded-xl bg-[var(--bg-inset)]/60 border border-[var(--border-hairline)]">
+            <span className="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider block">
               Discipline Rate
             </span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-xl font-bold font-mono text-orange-500 dark:text-orange-400">
+              <span className="text-xl font-semibold font-mono tabular-nums text-[var(--accent-amber)]">
                 {heatmapData.averageExecutionRate}%
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-300">consistency</span>
+              <span className="text-xs text-[var(--text-muted)]">consistency</span>
             </div>
           </div>
         </div>
@@ -482,7 +478,7 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                           gridColumnStart: m.startCol + 1,
                           gridColumnEnd: `span ${m.span}`,
                         }}
-                        className="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate pl-0.5"
+                        className="text-[11px] font-semibold text-[var(--text-secondary)] truncate pl-0.5"
                       >
                         {m.monthName}
                       </div>
@@ -493,13 +489,13 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                 {/* 2. Days of Week Column + 53 Weeks Grid */}
                 <div className="flex items-start gap-2">
                   {/* Day of Week Row Labels (All 7 Days precisely aligned to each row) */}
-                  <div className="grid grid-rows-7 gap-[3.5px] text-[10px] font-bold text-slate-500 dark:text-slate-400 select-none shrink-0 w-6 pt-[1px]">
+                  <div className="grid grid-rows-7 gap-[3.5px] text-[10px] font-semibold text-[var(--text-muted)] select-none shrink-0 w-6 pt-[1px]">
                     <span className="h-[13px] flex items-center text-[9px]">Sun</span>
-                    <span className="h-[13px] flex items-center text-[9px] text-slate-700 dark:text-slate-300">Mon</span>
+                    <span className="h-[13px] flex items-center text-[9px] text-[var(--text-secondary)]">Mon</span>
                     <span className="h-[13px] flex items-center text-[9px]">Tue</span>
-                    <span className="h-[13px] flex items-center text-[9px] text-slate-700 dark:text-slate-300">Wed</span>
+                    <span className="h-[13px] flex items-center text-[9px] text-[var(--text-secondary)]">Wed</span>
                     <span className="h-[13px] flex items-center text-[9px]">Thu</span>
-                    <span className="h-[13px] flex items-center text-[9px] text-slate-700 dark:text-slate-300">Fri</span>
+                    <span className="h-[13px] flex items-center text-[9px] text-[var(--text-secondary)]">Fri</span>
                     <span className="h-[13px] flex items-center text-[9px]">Sat</span>
                   </div>
 
@@ -516,14 +512,14 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                           );
                         }
 
-                        const isHovered = hoveredDay?.day.dateStr === cell.dateStr;
                         const isClicked = clickedDay?.dateStr === cell.dateStr;
 
                         return (
                           <motion.button
                             key={cell.dateStr}
-                            whileHover={{ scale: 1.45, zIndex: 30 }}
-                            whileTap={{ scale: 0.9 }}
+                            whileHover={{ scale: 1.2, zIndex: 30 }}
+                            whileTap={{ scale: 0.92 }}
+                            transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
                             onClick={() => {
                               setClickedDay(cell);
                               if (onSelectDate) onSelectDate(cell.dateStr);
@@ -537,12 +533,12 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                               });
                             }}
                             onMouseLeave={() => setHoveredDay(null)}
-                            className={`w-[13px] h-[13px] rounded-[3.5px] border transition-all duration-150 relative cursor-pointer ${getCellColor(
+                            className={`w-[13px] h-[13px] rounded-[3.5px] border transition-colors duration-150 relative cursor-pointer ${getCellColor(
                               cell.intensityLevel,
                               cell.isToday
                             )} ${
                               isClicked
-                                ? 'ring-2 ring-cyan-400 ring-offset-1 dark:ring-offset-slate-900 scale-125 z-20'
+                                ? 'ring-2 ring-[var(--accent-primary)] ring-offset-1 ring-offset-[var(--bg-surface)] scale-125 z-20'
                                 : ''
                             }`}
                             aria-label={`${cell.dateStr}: ${cell.executionRatePct}% execution`}
@@ -558,7 +554,7 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
         )}
 
         {/* ------------------------------------------------------------- */}
-        {/* VIEW 2: 12-MONTH CALENDAR MATRIX (CLEAN, ACCURATE MONTH CARDS) */}
+        {/* VIEW 2: 12-MONTH CALENDAR MATRIX */}
         {/* ------------------------------------------------------------- */}
         {viewMode === 'monthly' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -567,31 +563,31 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
               return (
                 <div
                   key={m.monthIndex}
-                  className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-[#0c1427] border border-slate-200/80 dark:border-slate-800 space-y-2.5 shadow-xs"
+                  className="p-4 rounded-xl bg-[var(--bg-inset)]/50 border border-[var(--border-hairline)] space-y-2.5"
                 >
                   {/* Month Header & Metric */}
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                      <h4 className="text-xs font-semibold text-[var(--text-primary)] font-sans">
                         {m.fullName}
                       </h4>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                      <span className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums">
                         {m.activeCount}/{m.totalDays} days active
                       </span>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono ${
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold font-mono tabular-nums ${
                       m.adherencePct >= 70
-                        ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                        ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30'
                         : m.adherencePct >= 40
-                        ? 'bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30'
-                        : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        ? 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border border-[var(--accent-amber)]/30'
+                        : 'bg-[var(--bg-inset)] text-[var(--text-muted)]'
                     }`}>
                       {m.adherencePct}%
                     </span>
                   </div>
 
                   {/* Day of Week Headers */}
-                  <div className="grid grid-cols-7 gap-1 text-center text-[9px] font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200/60 dark:border-slate-800/80 pb-1">
+                  <div className="grid grid-cols-7 gap-1 text-center text-[9px] font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-1">
                     <span>Su</span>
                     <span>Mo</span>
                     <span>Tu</span>
@@ -612,7 +608,7 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                       return (
                         <motion.button
                           key={cell.dateStr}
-                          whileHover={{ scale: 1.25, zIndex: 20 }}
+                          whileHover={{ scale: 1.2, zIndex: 20 }}
                           whileTap={{ scale: 0.92 }}
                           onClick={() => {
                             setClickedDay(cell);
@@ -627,12 +623,12 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                             });
                           }}
                           onMouseLeave={() => setHoveredDay(null)}
-                          className={`w-full aspect-square rounded-[4px] border text-[10px] font-mono font-bold flex items-center justify-center transition-all ${getCellColor(
+                          className={`w-full aspect-square rounded-[4px] border text-[10px] font-mono tabular-nums font-semibold flex items-center justify-center transition-colors ${getCellColor(
                             cell.intensityLevel,
                             cell.isToday
                           )} ${
                             isClicked
-                              ? 'ring-2 ring-cyan-400 ring-offset-1 dark:ring-offset-slate-900 scale-110 z-10'
+                              ? 'ring-2 ring-[var(--accent-primary)] ring-offset-1 ring-offset-[var(--bg-surface)] scale-110 z-10'
                               : ''
                           }`}
                         >
@@ -642,11 +638,11 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                     })}
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/40 dark:border-slate-800/60 font-mono">
+                  <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-hairline)] font-mono tabular-nums">
                     <span>{m.deepWorkTotal}h deep work</span>
                     <button
                       onClick={() => onSelectDate && onSelectDate(`${selectedYear}-${String(m.monthIndex + 1).padStart(2, '0')}-01`)}
-                      className="text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-0.5"
+                      className="text-[var(--accent-primary)] hover:underline flex items-center gap-0.5"
                     >
                       Focus <ArrowRight className="w-2.5 h-2.5" />
                     </button>
@@ -663,7 +659,7 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
         {viewMode === 'quarterly' && (
           <div className="space-y-4">
             {/* Quarter Selector */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               {[
                 { q: 1, label: 'Q1 (Jan – Mar)' },
                 { q: 2, label: 'Q2 (Apr – Jun)' },
@@ -676,10 +672,10 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                     playHapticClick('thock');
                     setSelectedQuarter(quarter.q);
                   }}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                     selectedQuarter === quarter.q
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+                      ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                      : 'bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)]'
                   }`}
                 >
                   {quarter.label}
@@ -696,23 +692,23 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                   return (
                     <div
                       key={m.monthIndex}
-                      className="p-4 rounded-2xl bg-slate-50/90 dark:bg-[#0c1427] border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-xs"
+                      className="p-4 rounded-xl bg-[var(--bg-inset)]/50 border border-[var(--border-hairline)] space-y-3"
                     >
                       <div className="flex items-center justify-between">
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                          <h4 className="text-sm font-semibold text-[var(--text-primary)] font-sans">
                             {m.fullName} {selectedYear}
                           </h4>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                          <p className="text-[11px] text-[var(--text-muted)] font-mono tabular-nums mt-0.5">
                             {m.activeCount} active days • {m.deepWorkTotal}h deep work
                           </p>
                         </div>
-                        <span className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400">
+                        <span className="text-sm font-semibold font-mono tabular-nums text-[var(--accent-primary)]">
                           {m.adherencePct}%
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200/60 dark:border-slate-800/80 pb-1">
+                      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-1">
                         <span>Sun</span>
                         <span>Mon</span>
                         <span>Tue</span>
@@ -731,7 +727,7 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                           return (
                             <motion.button
                               key={cell.dateStr}
-                              whileHover={{ scale: 1.25, zIndex: 20 }}
+                              whileHover={{ scale: 1.2, zIndex: 20 }}
                               whileTap={{ scale: 0.92 }}
                               onClick={() => {
                                 setClickedDay(cell);
@@ -746,12 +742,12 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                                 });
                               }}
                               onMouseLeave={() => setHoveredDay(null)}
-                              className={`w-full aspect-square rounded-md border text-[11px] font-mono font-bold flex items-center justify-center transition-all ${getCellColor(
+                              className={`w-full aspect-square rounded-md border text-[11px] font-mono tabular-nums font-semibold flex items-center justify-center transition-colors ${getCellColor(
                                 cell.intensityLevel,
                                 cell.isToday
                               )} ${
                                 isClicked
-                                  ? 'ring-2 ring-cyan-400 ring-offset-1 dark:ring-offset-slate-900 scale-110 z-10'
+                                  ? 'ring-2 ring-[var(--accent-primary)] ring-offset-1 ring-offset-[var(--bg-surface)] scale-110 z-10'
                                   : ''
                               }`}
                             >
@@ -772,14 +768,14 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
           <motion.div
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-4 rounded-2xl bg-gradient-to-r from-cyan-500/10 via-emerald-500/10 to-indigo-500/10 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+            className="p-4 rounded-xl bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
           >
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 shrink-0">
+              <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--border-hairline)] shrink-0">
                 <Target className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2 font-sans">
                   <span>
                     {formatYMDToDisplay(clickedDay.dateStr, {
                       weekday: 'long',
@@ -789,26 +785,22 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                     })}
                   </span>
                   {clickedDay.isToday && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 font-bold">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] font-semibold">
                       Today
                     </span>
                   )}
                 </h4>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300 mt-1">
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)] mt-1">
                   <span>
-                    Habits: <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{clickedDay.completedHabitsCount}/{clickedDay.totalHabitsCount}</strong>
+                    Habits: <strong className="text-[var(--accent-primary)] font-mono tabular-nums">{clickedDay.completedHabitsCount}/{clickedDay.totalHabitsCount}</strong>
                   </span>
                   <span>•</span>
                   <span>
-                    Deep Work: <strong className="text-cyan-600 dark:text-cyan-400 font-mono">{clickedDay.deepWorkHours}h</strong>
+                    Deep Work: <strong className="text-[var(--text-primary)] font-mono tabular-nums">{clickedDay.deepWorkHours}h</strong>
                   </span>
                   <span>•</span>
                   <span>
-                    Score: <strong className="text-orange-500 font-mono">{clickedDay.executionRatePct}%</strong>
-                  </span>
-                  <span>•</span>
-                  <span>
-                    XP: <strong className="text-amber-500 font-mono">+{clickedDay.xpEarned}</strong>
+                    Score: <strong className="text-[var(--accent-amber)] font-mono tabular-nums">{clickedDay.executionRatePct}%</strong>
                   </span>
                 </div>
               </div>
@@ -817,13 +809,12 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
             <div className="flex items-center gap-2 w-full sm:w-auto">
               {onSelectDate && (
                 <motion.button
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => {
                     playHapticClick('thock');
                     onSelectDate(clickedDay.dateStr);
                   }}
-                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md shadow-emerald-950/20 transition-all flex items-center justify-center gap-1.5"
+                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
                 >
                   <span>Open Day Routine</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -837,19 +828,19 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
         <AnimatePresence>
           {hoveredDay && (
             <motion.div
-              initial={{ opacity: 0, y: 6, scale: 0.95 }}
+              initial={{ opacity: 0, y: 6, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 6, scale: 0.95 }}
-              transition={{ duration: 0.12 }}
-              className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full -mt-2 p-3.5 rounded-2xl bg-slate-900/95 dark:bg-[#080d1a]/95 text-white border border-slate-700 shadow-2xl backdrop-blur-md min-w-[210px]"
+              exit={{ opacity: 0, y: 6, scale: 0.96 }}
+              transition={{ duration: 0.14 }}
+              className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full -mt-2 p-3.5 rounded-xl bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] shadow-2xl min-w-[210px]"
               style={{
                 left: `${hoveredDay.x}px`,
                 top: `${hoveredDay.y}px`,
               }}
             >
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5">
-                  <span className="text-xs font-bold text-white font-mono">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-1.5">
+                  <span className="text-xs font-semibold text-[var(--text-primary)] font-mono tabular-nums">
                     {formatYMDToDisplay(hoveredDay.day.dateStr, {
                       weekday: 'short',
                       month: 'short',
@@ -857,36 +848,27 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                       year: 'numeric',
                     })}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                    {hoveredDay.day.executionRatePct}% Rate
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] tabular-nums">
+                    {hoveredDay.day.executionRatePct}%
                   </span>
                 </div>
 
-                <div className="space-y-1 text-xs text-slate-300">
+                <div className="space-y-1 text-xs text-[var(--text-secondary)]">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400 flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-400" /> Habits:
+                    <span className="text-[var(--text-muted)] flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-[var(--accent-primary)]" /> Habits:
                     </span>
-                    <span className="font-semibold text-white font-mono">
+                    <span className="font-semibold text-[var(--text-primary)] font-mono tabular-nums">
                       {hoveredDay.day.completedHabitsCount} / {hoveredDay.day.totalHabitsCount}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400 flex items-center gap-1">
-                      <Zap className="w-3 h-3 text-cyan-400" /> Deep Work:
+                    <span className="text-[var(--text-muted)] flex items-center gap-1">
+                      <Zap className="w-3 h-3 text-[var(--accent-amber)]" /> Deep Work:
                     </span>
-                    <span className="font-semibold text-white font-mono">
+                    <span className="font-semibold text-[var(--text-primary)] font-mono tabular-nums">
                       {hoveredDay.day.deepWorkHours} hrs
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-amber-400" /> XP Earned:
-                    </span>
-                    <span className="font-semibold text-amber-400 font-mono">
-                      +{hoveredDay.day.xpEarned} XP
                     </span>
                   </div>
                 </div>
@@ -896,41 +878,41 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
         </AnimatePresence>
 
         {/* Heatmap Footer Legend */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-600 dark:text-slate-300">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-[var(--border-hairline)] text-xs text-[var(--text-muted)]">
           <div className="flex items-center gap-2">
-            <Info className="w-3.5 h-3.5 text-slate-400" />
+            <Info className="w-3.5 h-3.5 text-[var(--text-muted)]" />
             <span>Click any day to inspect details or open routine</span>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Less</span>
+            <span className="text-[11px] font-medium text-[var(--text-muted)]">Less</span>
             <div className="flex items-center gap-1">
-              <span className="w-3.5 h-3.5 rounded-[3px] bg-slate-100 dark:bg-[#182133] border border-slate-200/50 dark:border-slate-800/80" title="0% Completed" />
-              <span className="w-3.5 h-3.5 rounded-[3px] bg-emerald-950/80 dark:bg-emerald-950/90 border border-emerald-800/80" title="1-25% Completed" />
-              <span className="w-3.5 h-3.5 rounded-[3px] bg-emerald-700 dark:bg-emerald-700 border border-emerald-600" title="26-50% Completed" />
-              <span className="w-3.5 h-3.5 rounded-[3px] bg-emerald-500 dark:bg-emerald-500 border border-emerald-400" title="51-75% Completed" />
-              <span className="w-3.5 h-3.5 rounded-[3px] bg-emerald-400 dark:bg-[#10b981] border border-emerald-300" title="76-100% Completed" />
+              <span className="w-3.5 h-3.5 rounded-[3px] bg-[var(--bg-inset)] border border-[var(--border-hairline)]" title="0% Completed" />
+              <span className="w-3.5 h-3.5 rounded-[3px] bg-[#2f6f52]/20 dark:bg-[#78b896]/20 border border-[#2f6f52]/30 dark:border-[#78b896]/30" title="1-25% Completed" />
+              <span className="w-3.5 h-3.5 rounded-[3px] bg-[#2f6f52]/45 dark:bg-[#78b896]/45 border border-[#2f6f52]/55 dark:border-[#78b896]/55" title="26-50% Completed" />
+              <span className="w-3.5 h-3.5 rounded-[3px] bg-[#2f6f52]/75 dark:bg-[#78b896]/75 border border-[#2f6f52]/80 dark:border-[#78b896]/80" title="51-75% Completed" />
+              <span className="w-3.5 h-3.5 rounded-[3px] bg-[var(--accent-primary)] border border-[var(--accent-primary)]" title="76-100% Completed" />
             </div>
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">More</span>
+            <span className="text-[11px] font-medium text-[var(--text-muted)]">More</span>
           </div>
         </div>
       </div>
 
       {/* Confirm Clear Heatmap History Modal */}
       {isClearModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-          <div className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Trash2 className="w-4 h-4 text-red-500" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
+            <h4 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2 font-display">
+              <Trash2 className="w-4 h-4 text-rose-500" />
               Clear Annual Heatmap?
             </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               This will clear all 365-day habit check history, logged deep work sessions, and daily ratings across the year for a completely blank fresh start.
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 onClick={() => setIsClearModalOpen(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-inset)]"
               >
                 Cancel
               </button>
@@ -941,7 +923,7 @@ export const AnnualHeatmap: React.FC<AnnualHeatmapProps> = ({
                   }
                   setIsClearModalOpen(false);
                 }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700 shadow-sm"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700"
               >
                 Clear Heatmap
               </button>

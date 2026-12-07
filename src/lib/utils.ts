@@ -76,8 +76,11 @@ export function getDaysInMonth(year: number, monthIndex: number): number {
   return new Date(year, monthIndex + 1, 0).getDate();
 }
 
-export function getDayOfWeekName(year: number, monthIndex: number, day: number): string {
-  const date = new Date(year, monthIndex, day, 12, 0, 0);
+export function getDayOfWeekName(yearOrDate: number | Date, monthIndex?: number, day?: number): string {
+  if (yearOrDate instanceof Date) {
+    return yearOrDate.toLocaleDateString('en-US', { weekday: 'short' });
+  }
+  const date = new Date(yearOrDate, monthIndex ?? 0, day ?? 1, 12, 0, 0);
   return date.toLocaleDateString('en-US', { weekday: 'short' });
 }
 
